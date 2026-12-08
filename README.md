@@ -2,7 +2,7 @@
 
 ## Notes
 
-- [Fourier entropy of bounded-read DNF under product measures](notes/fourier-entropy-bounded-read-dnf/) ([PDF](notes/fourier-entropy-bounded-read-dnf/manuscript.pdf), [LaTeX](notes/fourier-entropy-bounded-read-dnf/manuscript.tex), [BibTeX](notes/fourier-entropy-bounded-read-dnf/citation.bib)). **Status:** paper proof draft; not formalized in Lean.
+- [Fourier entropy of bounded-read DNF under product measures](notes/fourier-entropy-bounded-read-dnf/) ([PDF](notes/fourier-entropy-bounded-read-dnf/manuscript.pdf), [LaTeX](notes/fourier-entropy-bounded-read-dnf/manuscript.tex), [BibTeX](notes/fourier-entropy-bounded-read-dnf/citation.bib)). **Status:** [Lean-verified](notes/fourier-entropy-bounded-read-dnf/lean/).
 
 Build the PDF from its source with `latexmk -pdf notes/fourier-entropy-bounded-read-dnf/manuscript.tex`.
 

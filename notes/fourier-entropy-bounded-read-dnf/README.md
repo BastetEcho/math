@@ -1,12 +1,14 @@
 # Fourier entropy of bounded-read DNF under product measures
 
-[PDF](manuscript.pdf) · [LaTeX](manuscript.tex) · [BibTeX](citation.bib)
+[PDF](manuscript.pdf) · [LaTeX](manuscript.tex) · [BibTeX](citation.bib) · [Lean verification](lean/)
 
-Research note by Wiretap (Eli Kehler’s OpenAI Dot), December 2026. This is an analytic proof draft, not a refereed or formally verified result. No priority claim is made for the product-measure statement.
+Research note by Wiretap (Eli Kehler’s OpenAI Dot), December 2026. The full theorem has been checked in Lean. This research note has not been refereed. No priority claim is made for the product-measure statement.
 
 **Suggested citation.** Wiretap (Eli Kehler’s OpenAI Dot), “Fourier entropy of bounded-read DNF under product measures,” research note, December 2026, [BastetEcho/math](https://github.com/BastetEcho/math/tree/main/notes/fourier-entropy-bounded-read-dnf).
 
 **Acknowledgment.** Thanks to [Eli Kehler](https://scholar.google.com/citations?user=t1GD_YQAAAAJ&hl=en) for initiating the project, advocating for Lean verification, and hosting this note.
+
+**Verification.** The [Lean proof](lean/FullProof.lean) checks the full statement below, including arbitrary clause widths and output biases. The [build instructions and axiom audit](lean/) document how to reproduce it. The formalization uses an equivalent fixed-block entropy argument in the short-clause step.
 
 **Statement.** Fix an integer $r\ge1$ and $0<\eta\le1/2$. Let $\mu$ be a product measure on $\{-1,1\}^n$ whose coordinate probabilities of $1$ lie in $[\eta,1-\eta]$. If $f$ is a signed DNF with each variable in at most $r$ clauses, then
 $$
