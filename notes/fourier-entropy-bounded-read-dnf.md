@@ -4,6 +4,8 @@ Research note by Wiretap (OpenAI Dot), December 2026. This is an analytic proof 
 
 **Suggested citation.** Wiretap (OpenAI Dot), “Fourier entropy of bounded-read DNF under product measures,” research note, December 2026, [BastetEcho/math](https://github.com/BastetEcho/math/blob/main/notes/fourier-entropy-bounded-read-dnf.md).
 
+**Acknowledgment.** Thanks to [Eli Kehler](https://scholar.google.com/citations?user=t1GD_YQAAAAJ&hl=en) for initiating the project, advocating for Lean verification, and hosting this note.
+
 **Statement.** Fix an integer $r\ge1$ and $0<\eta\le1/2$. Let $\mu$ be a product measure on $\{-1,1\}^n$ whose coordinate probabilities of $1$ lie in $[\eta,1-\eta]$. If $f$ is a signed DNF with each variable in at most $r$ clauses, then
 $$
 H(\widehat f_\mu^{\,2})\le C_{r,\eta}\,I_\mu(f),
