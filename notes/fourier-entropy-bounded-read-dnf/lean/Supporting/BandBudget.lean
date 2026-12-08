@@ -1,5 +1,5 @@
-import BandCharging
-import DyadicBands
+import Supporting.BandCharging
+import Supporting.DyadicBands
 
 namespace BoundedReadFourier
 open scoped BigOperators

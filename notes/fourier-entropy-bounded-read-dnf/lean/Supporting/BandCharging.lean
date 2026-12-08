@@ -1,4 +1,4 @@
-import CappedWeights
+import Supporting.CappedWeights
 
 namespace BoundedReadFourier
 open scoped BigOperators

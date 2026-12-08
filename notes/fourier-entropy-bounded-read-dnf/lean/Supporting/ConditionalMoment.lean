@@ -1,4 +1,4 @@
-import ClauseProbability
+import Supporting.ClauseProbability
 import Mathlib.Analysis.Complex.Exponential
 
 namespace BoundedReadFourier

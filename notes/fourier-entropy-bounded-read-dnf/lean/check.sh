@@ -35,13 +35,15 @@ trap 'rm -rf "$build"' EXIT
 lake env bash -euo pipefail -c '
   here="$1"
   build="$2"
+  mkdir -p "$build/Supporting"
   export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
   for m in FourierEntropy ConditionalAvoidance ReadHolder ClauseProbability ClauseDNF \
     ConditionalMoment CoverApprox CappedWeights ClauseCosts BandCharging DyadicBands \
     BandBudget BandTail ShellMoment CrossEntropy RestrictionPotential CoverEntropy \
-    RestrictionEntropy PivotalFiber PivotalCombinatorics OutputEntropy BooleanEndpoint FullProof; do
-    lean -DwarningAsError=true --root="$here" -o "$build/$m.olean" "$here/$m.lean"
+    RestrictionEntropy PivotalFiber PivotalCombinatorics OutputEntropy BooleanEndpoint; do
+    lean -DwarningAsError=true --root="$here" -o "$build/Supporting/$m.olean" "$here/Supporting/$m.lean"
   done
+  lean -DwarningAsError=true --root="$here" -o "$build/FullProof.olean" "$here/FullProof.lean"
 ' check "$here" "$build" | tee "$build/audit.log"
 if grep -Fq 'sorryAx' "$build/audit.log"; then
   printf 'The Lean axiom audit reported an unproved declaration.\n' >&2

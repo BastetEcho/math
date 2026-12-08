@@ -1,4 +1,4 @@
-import FourierEntropy
+import Supporting.FourierEntropy
 
 namespace BoundedReadFourier
 open scoped BigOperators

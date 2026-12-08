@@ -1,4 +1,4 @@
-import ConditionalMoment
+import Supporting.ConditionalMoment
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 namespace BoundedReadFourier

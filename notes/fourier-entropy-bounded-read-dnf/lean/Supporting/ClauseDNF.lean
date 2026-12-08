@@ -1,5 +1,5 @@
-import FourierEntropy
-import ClauseProbability
+import Supporting.FourierEntropy
+import Supporting.ClauseProbability
 
 namespace BoundedReadFourier
 open scoped BigOperators

@@ -1,5 +1,5 @@
-import BandBudget
-import CoverApprox
+import Supporting.BandBudget
+import Supporting.CoverApprox
 
 namespace BoundedReadFourier
 open scoped BigOperators

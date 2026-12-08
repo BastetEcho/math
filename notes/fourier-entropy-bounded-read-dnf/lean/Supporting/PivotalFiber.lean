@@ -1,6 +1,6 @@
-import RestrictionEntropy
-import CoverApprox
-import ClauseProbability
+import Supporting.RestrictionEntropy
+import Supporting.CoverApprox
+import Supporting.ClauseProbability
 
 namespace BoundedReadFourier
 open scoped BigOperators

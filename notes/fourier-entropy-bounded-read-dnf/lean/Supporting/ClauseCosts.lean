@@ -1,5 +1,5 @@
-import ClauseDNF
-import CappedWeights
+import Supporting.ClauseDNF
+import Supporting.CappedWeights
 
 namespace BoundedReadFourier
 open scoped BigOperators

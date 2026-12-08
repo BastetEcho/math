@@ -1,6 +1,6 @@
-import RestrictionPotential
-import CrossEntropy
-import ClauseCosts
+import Supporting.RestrictionPotential
+import Supporting.CrossEntropy
+import Supporting.ClauseCosts
 
 namespace BoundedReadFourier
 open scoped BigOperators

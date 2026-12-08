@@ -1,7 +1,7 @@
-import CoverEntropy
-import PivotalCombinatorics
-import OutputEntropy
-import BooleanEndpoint
+import Supporting.CoverEntropy
+import Supporting.PivotalCombinatorics
+import Supporting.OutputEntropy
+import Supporting.BooleanEndpoint
 
 /-!
 # Bounded-read DNF Fourier entropy–influence inequality on biased product spaces

@@ -1,5 +1,5 @@
-import PivotalFiber
-import RestrictionPotential
+import Supporting.PivotalFiber
+import Supporting.RestrictionPotential
 
 namespace BoundedReadFourier
 open scoped BigOperators

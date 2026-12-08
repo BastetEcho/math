@@ -1,4 +1,4 @@
-import ClauseCosts
+import Supporting.ClauseCosts
 import Mathlib.Data.Nat.Log
 import Mathlib.Algebra.Order.Floor.Semiring
 import Mathlib.Algebra.Ring.GeomSum

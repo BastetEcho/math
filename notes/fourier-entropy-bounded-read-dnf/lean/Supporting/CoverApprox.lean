@@ -1,5 +1,5 @@
-import ConditionalMoment
-import FourierEntropy
+import Supporting.ConditionalMoment
+import Supporting.FourierEntropy
 
 namespace BoundedReadFourier
 open scoped BigOperators

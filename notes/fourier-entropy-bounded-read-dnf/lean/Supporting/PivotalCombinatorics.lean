@@ -1,4 +1,4 @@
-import BandTail
+import Supporting.BandTail
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 namespace BoundedReadFourier

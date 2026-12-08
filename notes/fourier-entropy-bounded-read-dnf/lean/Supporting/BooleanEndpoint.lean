@@ -1,4 +1,4 @@
-import RestrictionEntropy
+import Supporting.RestrictionEntropy
 
 /-! The Boolean-output correction for the indicator entropy potential. -/
 namespace BoundedReadFourier

@@ -1,4 +1,4 @@
-import FourierEntropy
+import Supporting.FourierEntropy
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 

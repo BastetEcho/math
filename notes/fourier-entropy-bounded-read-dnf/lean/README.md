@@ -4,7 +4,9 @@ This directory contains the full formal proof of the Fourier entropy–influence
 
 The entry point is [`FullProof.lean`](FullProof.lean). The theorem is
 `BoundedReadFourier.bounded_read_dnf_fourier_entropy_influence`, and its full statement is
-`BoundedReadFourier.FullStatement` in [`FourierEntropy.lean`](FourierEntropy.lean). It quantifies over every read cap, marginal floor, dimension, clause count, and admissible signed DNF. The proof has no clause-width or output-bias restriction.
+`BoundedReadFourier.FullStatement` in [`FourierEntropy.lean`](Supporting/FourierEntropy.lean). It quantifies over every read cap, marginal floor, dimension, clause count, and admissible signed DNF. The proof has no clause-width or output-bias restriction.
+
+The supporting definitions and lemmas are in [`Supporting/`](Supporting/).
 
 ## Run the check
 

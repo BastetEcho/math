@@ -1,6 +1,6 @@
-import BandTail
-import ShellMoment
-import CrossEntropy
+import Supporting.BandTail
+import Supporting.ShellMoment
+import Supporting.CrossEntropy
 
 namespace BoundedReadFourier
 open scoped BigOperators

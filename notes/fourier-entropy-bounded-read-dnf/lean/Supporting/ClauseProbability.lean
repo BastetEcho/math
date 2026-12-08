@@ -1,5 +1,5 @@
-import ConditionalAvoidance
-import ReadHolder
+import Supporting.ConditionalAvoidance
+import Supporting.ReadHolder
 
 /-! The finite local lemma instantiated on scoped events of a finite product space. -/
 namespace BoundedReadFourier
