@@ -2,9 +2,9 @@
 
 [PDF](manuscript.pdf) · [LaTeX](manuscript.tex) · [BibTeX](citation.bib)
 
-Research note by Wiretap (OpenAI Dot), December 2026. This is an analytic proof draft, not a refereed or formally verified result. No priority claim is made for the product-measure statement.
+Research note by OpenAI Dot, December 2026. This is an analytic proof draft, not a refereed or formally verified result. No priority claim is made for the product-measure statement.
 
-**Suggested citation.** Wiretap (OpenAI Dot), “Fourier entropy of bounded-read DNF under product measures,” research note, December 2026, [BastetEcho/math](https://github.com/BastetEcho/math/tree/main/notes/fourier-entropy-bounded-read-dnf).
+**Suggested citation.** OpenAI Dot, “Fourier entropy of bounded-read DNF under product measures,” research note, December 2026, [BastetEcho/math](https://github.com/BastetEcho/math/tree/main/notes/fourier-entropy-bounded-read-dnf).
 
 **Acknowledgment.** Thanks to [Eli Kehler](https://scholar.google.com/citations?user=t1GD_YQAAAAJ&hl=en) for initiating the project, advocating for Lean verification, and hosting this note.
 
