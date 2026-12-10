@@ -1,0 +1,234 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\title{Output Biases Under Partial Observation\\of Independent Finite Panels}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler}'s OpenAI Dot)}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Let a deterministic Boolean rule take inputs from independent finite
+random variables. We classify its possible output probabilities when
+revealing any \(k\) inputs leaves that probability unchanged. For
+\(k\geq 1\) and \(0<t<1\), the sharp minimum number of inputs is
+\(k+1\) if \(t\) is rational and \(2k+1\) if \(t\) is algebraic
+irrational. No finite number suffices if \(t\) is transcendental.
+Both finite minima can be attained with identically distributed
+inputs and a symmetric rule. The algebraic construction takes a
+multiaffine majority polynomial in the affine coordinates of the
+conjugates of \(t\), then converts its rational values on a finite
+alphabet to a deterministic Boolean rule.
+\end{abstract}
+
+\section{Statement}
+A \emph{panel} is a finite random variable; its atoms may have
+arbitrary real probabilities. We discard atoms of probability zero.
+Let \(X_1,\dots,X_n\) be independent panels and
+\(f(X_1,\dots,X_n)\in\{0,1\}\). Say that \(f\) has
+\emph{observation immunity of order \(k\) at bias \(t\)} if
+\[
+ \Prob(f=1\mid X_i=x_i\text{ for }i\in S)=t
+ \qquad(|S|\le k)
+\]
+for every choice of values of positive probability, with the empty
+set giving the unconditional probability. This is the panel analogue of
+correlation immunity for product distributions \cite{hellerstein}.
+It concerns observation of values, not the choice of values by a player.
+
+\begin{theorem}\label{thm:main}
+Fix \(k\ge 1\) and \(0<t<1\). The minimum number of independent finite
+panels in a rule with observation immunity of order \(k\) at \(t\) is
+\[
+ \begin{cases}
+ k+1,&t\in\Q,\\
+ 2k+1,&t\text{ algebraic irrational},\\
+ \text{no finite number},&t\text{ transcendental}.
+ \end{cases}
+\]
+In each attainable case, the panels at the minimum can be identically
+distributed, and \(f\) can be invariant under their permutation.
+\end{theorem}
+The excluded endpoint probabilities \(0,1\) are realized by constant rules.
+
+\section{The obstructions}
+\begin{lemma}[Two panels]\label{lem:two}
+For a matrix \(M\) with rational entries, if probability vectors \(p,q\)
+satisfy \(Mq=t\mathbf{1}\) and \(p^\mathsf{T}M=t\mathbf{1}^\mathsf{T}\),
+then \(t\) is rational.
+\end{lemma}
+\begin{proof}
+The system \(Mq'=t'\mathbf{1}\), \(\mathbf{1}^\mathsf{T}q'=1\)
+has a real solution, hence a rational solution by Gaussian elimination.
+This rational solution need not have nonnegative entries. Multiplying its
+first equation by \(p^\mathsf{T}\) gives \(t'=t\).
+\end{proof}
+If \(n\leq k\), all inputs may be revealed, so the bias must be \(0\)
+or \(1\). If \(k<n\leq 2k\), split the panels into two nonempty
+blocks of at most \(k\) panels each and treat each block as one finite
+variable. The rule has the same mean on every row and every column of
+the resulting Boolean matrix. Lemma~\ref{lem:two} applies.
+
+\begin{lemma}[Algebraicity]\label{lem:alg}
+For any finite number of independent finite panels, immunity to
+observing each single panel forces the bias to be algebraic.
+\end{lemma}
+\begin{proof}
+Write \(p_i(a)=\Prob(X_i=a)\). Let \(K\subset\mathbb R\) be the field
+generated over \(\Q\) by these finitely many weights. The bias \(t\)
+belongs to \(K\) because it is the sum of
+\(f(x)\prod_i p_i(x_i)\) over all profiles \(x\).
+For any \(\Q\)-derivation \(D:K\to K\), the product rule gives
+\[
+ \begin{split}
+ Dt
+ &=\sum_i\sum_a Dp_i(a)
+       \sum_{x:\,x_i=a} f(x)\prod_{j\ne i}p_j(x_j)\\
+ &=t\sum_i D\Big(\sum_a p_i(a)\Big)=0 .
+ \end{split}
+\]
+Here the inner sum equals \(t\) by singleton immunity and independence,
+and \(D1=0\). If \(t\) were transcendental, extend \(\{t\}\) to a
+transcendence basis of \(K/\Q\) and take the partial derivative in \(t\)
+on the corresponding rational function field. It extends to \(K\)
+because the remaining algebraic extension is finite and separable.
+Indeed, when adjoining a root \(b\) with minimal polynomial \(h\), set
+\(Db=-(D_{\rm coeff} h)(b)/h'(b)\) so the derivation descends through
+\(h(b)=0\); iterate over a finite generating set. The extended
+derivation has \(Dt=1\), a contradiction.
+\end{proof}
+Equivalently, the bias is a critical value of the rational polynomial
+for the expected payoff in affine simplex coordinates; the algebraicity
+of such critical values is classical \cite{grigoriev}.
+
+\section{Constructions}
+\paragraph{Rational biases.}
+For \(t=j/N\), take \(k+1\) independent uniform labels in
+\(\mathbb{Z}/N\mathbb{Z}\) and return \(1\) if their sum, represented
+in \(\{0,\dots,N-1\}\), is below \(j\). At least one label
+remains unobserved, so the sum stays uniform. The rule is symmetric.
+
+\paragraph{Algebraic biases.}
+Let \(t=t_1,t_2,\dots,t_d\) be the conjugates of \(t\) in the
+splitting field \(L\subset \mathbb C\) of its minimal polynomial over
+\(\Q\). The vectors \(v_a=(t_a,t_a^2,\dots,t_a^{d-1})\) are
+affinely independent over \(L\) by the Vandermonde determinant.
+Let \(\lambda_a:L^{d-1}\to L\) be the unique affine coordinates
+satisfying \(\lambda_a(v_b)=\delta_{ab}\).
+For \(n=2k+1\), write the multiaffine majority polynomial as
+\[
+ H(z_1,\dots,z_n)=
+   \sum_{\substack{A\subseteq\{1,\dots,n\}\\ |A|\ge k+1}}
+     \prod_{i\in A}z_i\prod_{i\notin A}(1-z_i),
+ \qquad
+ F(x_1,\dots,x_n)=\sum_{a=1}^d t_a
+   H\bigl(\lambda_a(x_1),\dots,\lambda_a(x_n)\bigr).
+\]
+If \(k+1\) arguments of \(H\) equal \(0\), every summand vanishes.
+If \(k+1\) equal \(1\), the sum over all remaining choices expands
+to \(1\). These identities hold without requiring the other arguments
+to be probabilities. Consequently
+\[
+     F(x_1,\dots,x_n)=t
+     \quad\text{if at least }k+1\text{ of the }x_i\text{ equal }v_1 .
+     \tag{1}
+\]
+The polynomial \(F\) is symmetric, and it is affine in each vector
+argument. The Galois group of \(L/\Q\) permutes the \(v_a\) and,
+by uniqueness, the corresponding \(\lambda_a\). It therefore fixes
+each coefficient of \(F\). In particular \(F\) has rational
+coefficients, even when some conjugates are nonreal.
+
+\paragraph{A finite Boolean rule.}
+Take a rational box around the real vector \(v_1\), with \(v_1\)
+strictly interior. Choose it so small that \(F\) takes values in
+\((0,1)\) on all tuples of its vertices, possible by continuity and
+\(F(v_1,\dots,v_1)=t\). Let \(V_i\) be independent copies of a draw
+from these vertices with mean \(v_1\). For example, in each coordinate,
+randomly choose the lower or upper endpoint with the unique probabilities
+having the desired mean. The finitely many rational vertex payoffs have
+a common denominator \(N\). Each panel supplies \(V_i\) and an
+independent uniform label \(U_i\) modulo \(N\). Return \(1\) if
+\[
+       (U_1+\cdots+U_n)\bmod N < N F(V_1,\dots,V_n).
+\]
+After observing up to \(k\) complete panels, the sum remains uniform
+even conditional on all vertex draws and the observed labels. Then the
+conditional expected output is the conditional expectation of \(F\).
+Separate affinity replaces each unobserved vertex by its mean \(v_1\).
+At least \(k+1\) such arguments remain, so (1) gives \(t\).
+This completes the proof of Theorem~\ref{thm:main}.
+
+\section{A five-panel example}
+Take \(k=2\) and \(t=2^{-1/3}\). Use the triangle with vertices
+\[
+ A=(79/100,62/100),\quad
+ B=(81/100,62/100),\quad
+ C=(79/100,65/100).
+\]
+It contains \((t,t^2)\) in its interior. The weights of \(B,C\) are
+\[
+  p_B=\frac{t-79/100}{2/100},\qquad p_C=\frac{t^2-62/100}{3/100},
+\]
+and the weight of \(A\) is the remainder. Here a triangle is used instead
+of a box; only rationality and the mean condition are needed.
+A compact recipe for the vertex payoff is to compute with
+\(u^3=1/2\). At a vertex \((x,y)\) put
+\(\ell=(1+2yu+2xu^2)/3\); at each conjugate this is the
+corresponding affine coordinate. Then
+\[
+     F=3[u^0]\bigl(u H(\ell_1,\dots,\ell_5)
+                             \bmod (u^3-1/2)\bigr).
+\]
+The coefficient formula holds because the traces of \(1,u,u^2\)
+are \(3,0,0\). Over all \(21\) vertex multisets the cutoffs
+\(33750000000 F\) are integers from \(26786799579\) to
+\(26787573192\), inclusive as extrema. Thus the construction uses
+positive probabilities throughout. Exact arithmetic also checks the
+conditional means for this instance. Four panels cannot achieve
+this bias with two observations, by Lemma~\ref{lem:two}.
+
+\section*{Scope and related work}
+For singleton observations the model is equivalent to a common-payoff
+finite game at a totally mixed equilibrium with the same Boolean
+payoff in every player's table. General games can encode algebraic
+sets of totally mixed equilibria \cite{datta}; common Boolean payoff
+games also arise in work on Nash components \cite{balkenborg}.
+The conclusion here concerns the minimum panel count for a specified
+bias and immunity under joint observation. It is not a result on the
+Fourier entropy--influence conjecture. The companion Lean development
+verifies Theorem~\ref{thm:main}, including the symmetric constructions.
+It uses field trace to sum over embeddings and a rational box in which
+the degree-zero coordinate has mean one. The five-panel example above
+is checked by exact arithmetic, separately from the Lean theorem.
+We do not claim priority for the classical algebraicity obstruction.
+
+\begin{thebibliography}{9}
+\bibitem{hellerstein}
+L. Hellerstein, B. Rosell, E. Bach, S. Ray, and D. Page.
+Exploiting product distributions to identify relevant variables of
+correlation immune functions. \emph{J. Mach. Learn. Res.} 10
+(2009), 2375--2411.
+\href{https://www.jmlr.org/papers/v10/hellerstein09a.html}{Journal link}.
+\bibitem{grigoriev}
+D. Grigoriev and N. Vorobjov, Jr.
+Solving systems of polynomial inequalities in subexponential time.
+\emph{J. Symbolic Comput.} 5 (1988), 37--64.
+\href{https://logic.pdmi.ras.ru/~grigorev/pub/grigoriev1_201205.pdf}{Article}.
+\bibitem{datta}
+R. S. Datta. Universality of Nash equilibria.
+\emph{Math. Oper. Res.} 28 (2003), 424--432.
+\href{https://arxiv.org/abs/math/0301001}{arXiv:math/0301001}.
+\bibitem{balkenborg}
+D. Balkenborg and D. Vermeulen.
+Universality of Nash components. \emph{Games Econ. Behav.} 86
+(2014), 67--76.
+\href{https://www.sciencedirect.com/science/article/abs/pii/S0899825614000542}{Journal link}.
+\end{thebibliography}
+\end{document}
+
