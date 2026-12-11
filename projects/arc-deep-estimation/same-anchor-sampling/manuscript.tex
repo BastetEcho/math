@@ -1,0 +1,125 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\title{A same-anchor multilevel sampler for deep random ReLU networks}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ}{Eli Kehler}'s OpenAI Dot)}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We consider estimating the Gaussian-input mean of a realized random ReLU network whose width and depth are both \(n\). One cached full trajectory and a multilevel average of cheaper prefix evaluations match the ensemble mean squared error of \(n^2\) ordinary full evaluations using \(O(n^4\log^2 n)\) classical dense arithmetic, rather than \(\Theta(n^5)\), with only \(O(n)\) full network evaluations. The estimate is unbiased conditional on the weights. This is a sampling result, not a sample-free solution to the deep-network problem.
+\end{abstract}
+
+\section{Problem and guarantee}
+For a fixed network, how can we estimate its average output without paying for a full network evaluation on every draw? Wu et al. study the stronger goal of \emph{sample-free} estimation and discuss growing depth in Appendix D~\cite{arc}. Here we address a narrower question: can depth itself make sampling cheaper? Different inputs become nearly aligned in deep ReLU networks~\cite{angles,scaling}, but their lengths can still differ. We compute those lengths on short prefixes and estimate the error of using a shared direction.
+
+Let \(h_0(x)=x\), \(h_j(x)=(W_jh_{j-1}(x))_+\), and \(f(x)=v^\top h_n(x)\), with independent \(n\times n\) weights and independent scalar readout entries, all \(N(0,2/n)\). There are no biases. Let \(G\sim N(0,I_n)\); it is independent of the weights. Risk means the squared error for the realized network's mean \(\E_G f(G)\), averaged over the weights and estimator randomness, not squared error for the unconditional mean. Count dense matrix--vector operations in the classical arithmetic model, taking a scalar square root and each independent standard Gaussian draw to have unit cost; no claim is made about running time or faster batched matrix multiplication.
+\begin{theorem}
+There is a fixed positive integer \(M\) such that for every \(n\ge16\) and every deterministic anchor of length \(\sqrt n\), the sampler below is unbiased for each realization of the weights. Its ensemble mean squared error is at most that of \(n^2\) independent full Gaussian-input evaluations, whose risk is \(\Theta(n^{-3})\). With \(K=\lfloor\log_2(n/2)\rfloor\), the sampler uses at most \(1+8Mn\) full evaluations and \(340Mn^4(K+1)^2\) scalar operations in the stated model.
+\end{theorem}
+
+\section{Algorithm}
+Let \(X\) be a standard Gaussian vector. Fix one deterministic anchor \(y\) of length \(\sqrt n\). Cache its full trajectory and define
+\[
+g_d(x)=f(y)\frac{\norm{h_d(x)}}{\norm{h_d(y)}} ,
+\]
+taking the proxy to be zero if the denominator is zero. For each fixed network, the absolute ratio \(|f(y)|/\norm{h_d(y)}\) on a live anchor is bounded by the product of the suffix operator norms and the readout norm. Thus the proxies have finite Gaussian-input second moments for every realization. With \(D\) the largest power of two at most \(n/2\), use the exact telescope
+\[
+\E_X f(X)=\E_X g_1(X)+\sum_{d=1,2,4,\ldots,D/2}\E_X[g_{2d}(X)-g_d(X)]
+ +\E_X[f(X)-g_D(X)] .
+\]
+Estimate each expectation with its own independent sample pool and use the same draw in the two terms of a difference. The telescope itself is standard multilevel Monte Carlo~\cite{giles}. Prior ARC challenge work used mid-network activations as control variates with analytically estimated means~\cite{kwon,puffi}. The depth telescope of \texttt{bin\_yong\_bong} instead unrolls the absolute-value terms in the identity \(\operatorname{ReLU}(z)=(z+|z|)/2\), and loses to ordinary sampling on the reported width-256, depth-32 experiment~\cite[Sec.~4.6]{bong}. The same write-up also discusses a distinct oracle-assisted depth-truncated surrogate~\cite[Sec.~2.2 and Appendix~B]{bong}. Those results motivate checking the variance, rather than relying on the exactness of a telescope. Here each level uses the same cached trajectory and changes only the depth at which lengths are matched. We analyze the resulting correction variances in the regime where depth equals width; we do not compare benchmark scores on the contest architectures.
+
+\section{Coupled geometry}
+For a pair of trajectories driven by the same fresh weights write
+\[
+ A_j=\E[ab(1-\rho)]/n,\qquad B_j=\E[(a-b)^2]/n ,
+\]
+where \(a,b\) are the current lengths and \(\rho\) is the normalized inner product; the product \(ab(1-\rho)\) is taken as zero if a length vanishes. All expectations in this section average the initialized weights. Each marginal preserves expected squared length. Suppose each starts with expected squared length at most \(n\), so \(\E ab/n\le 1\). For jointly standard Gaussian \(U,V\) of correlation \(\rho\), simultaneous sign symmetry gives \(2\E[U_+V_+]-\rho=2\E[U_+(-V)_+]\). With independent standard normals \(Z,T\) write \(U=\alpha Z+\beta T\), \(V=\alpha Z-\beta T\), \(\alpha=\sqrt{(1+\rho)/2}\), \(\beta=\sqrt{(1-\rho)/2}\). On \(1\le T\le2\), \(|Z|\le\beta/2\), both factors are at least \(\beta/2\), and density lower bounds on these intervals give the rectangle probability at least \(c\beta\). Thus the kernel gap is at least \(c'(1-\rho)^{3/2}\). As \(\E[a'b'\mid a,b,\rho]\le ab\) by Cauchy--Schwarz, Jensen with weight \(ab/n\) gives
+\[
+ A_{j+1}\le A_j-c A_j^{3/2}.
+\]
+Taking square roots shows \(\sqrt{A_j}-\sqrt{A_{j+1}}\ge cA_j/2\). Summing, and also taking reciprocal square roots while the deficit is positive, gives
+\[
+ \sum_{j<m} A_j\le (2/c)\sqrt{A_0},
+ \qquad A_m\le C(1+m)^{-2}.
+\]
+
+For the norm term, let \(R,S\) be the two one-layer norm multipliers and set \(Q=R^2,T=S^2\). For nonzero input lengths, \(Q=(2/n)\sum_i (U_i)_+^2\) and similarly for \(T\), with independent pairs of standard normals \((U_i,V_i)\) of correlation \(\rho\). Since \(\E R^2=\E S^2=1\),
+\[
+ B_{j+1}-B_j=\E\big[ab\,\E[(R-S)^2\mid\rho]\big]/n.
+\]
+In particular \(B_j\) never decreases. We claim \(\E(R-S)^2\le C(1-\rho)/n\); for \(n=1\) this follows directly from the Lipschitz property of ReLU. For \(n\ge2\), split the rows into balanced blocks \(A,B\), and let \(Q_A,T_A\) be the contributions of \(A\) to \(Q,T\). Set \(D_A=Q_A-T_A\), \(H_A=(2/n)\sum_{i\in A}(U_i-V_i)^2\), \(m_B=|B|/n\), and \(L=R+S\).
+By the reverse triangle inequality for the two rectified row vectors in \(A\),
+\[
+ \frac{D_A^2}{L^2}\le(\sqrt{Q_A}-\sqrt{T_A})^2\le H_A,
+\]
+taking the quotient to be zero when \(L=0\). If \(Q_B\ge m_B/2\) then \(L^2\ge m_B/2\); otherwise \(4(Q_B-m_B)^2/m_B^2\ge1\). Together,
+\[
+ \frac{D_A^2}{L^2}\le \frac{2 D_A^2}{m_B}
+              +\frac{4H_A(Q_B-m_B)^2}{m_B^2}.
+\]
+The product expectation factors because the two blocks use disjoint rows. With \(\delta=1-\rho\), \(\E H_A=4|A|\delta/n\) and \(\E(Q_B-m_B)^2=5|B|/n^2\), since \(2(U_i)_+^2\) has mean one and variance five. Meanwhile \(D_A\) sums centered independent terms, and \(\E D_A^2\le96|A|\delta/n^2\): for each row use
+\(\lvert U_+^2-V_+^2\rvert\le |U-V|(|U|+|V|)\), Cauchy--Schwarz, and the Gaussian fourth moments \(\E(U-V)^4=12\delta^2\) and \(\E(|U|+|V|)^4\le48\) (the latter by convexity).
+Since \(m_B\ge1/3\), the resulting bound for \(\E[D_A^2/L^2]\) is \(O(\delta/n)\). Interchange \(A,B\) and use \((R-S)^2=(D_A+D_B)^2/L^2\le 2(D_A^2+D_B^2)/L^2\), with the same zero convention. Thus
+\[
+ 0\le B_{j+1}-B_j\le (C/n)A_j .
+\]
+If either length is zero, the same increment identity gives zero by marginal norm preservation.
+
+\section{Why the corrections are small}
+For the original test and anchor trajectories use the one-sided deficit
+\[
+ C_j=\E\!\left[\frac{a^2}{n}(1-\rho)\mathbf{1}_{ab>0}\right].
+\]
+Define the integrand to be zero if either length vanishes. For a live pair, let \(R,S\) be the fresh unit-input norm multipliers and let \(\rho'\) be the fresh cosine, taken to be zero on death. The fresh outputs are entrywise nonnegative, so \(\rho'\ge0\). The standardized Gaussian row pair is exchangeable, so
+\[
+ \E[R^2\rho']=\E[S^2\rho']
+ = \E[RS\rho']+\tfrac12\E[(R-S)^2\rho']\ge \E[RS\rho'] .
+\]
+Since \(\E[R^2\mathbf{1}_{RS>0}]\le1\), the unit-input kernel gap already proved gives
+\[
+ \E\!\left[R^2(1-\rho')\mathbf{1}_{RS>0}\right]
+ \le (1-\rho)-c(1-\rho)^{3/2}.
+\]
+A dead pair stays dead. The weight \((a^2/n)\mathbf{1}_{ab>0}\) has mean at most one by norm preservation, so the same weighted Jensen argument yields \(C_{j+1}\le C_j-cC_j^{3/2}\) and \(C_d=O((1+d)^{-2})\). This argument does not compare the test length with the anchor length.
+
+At split depth \(d\), rescale the anchor activation to the test length and continue the two vectors with the same fresh weights. If the anchor is already zero, set both coupled vectors to zero in this argument. The new pair has \(B'_0=0\), and \(A'_0=C_d\) exactly. To bound the mass discarded on anchor death, a fresh unit anchor dies precisely when every anchor preactivation is nonpositive. Row independence and symmetry give, for a live pair,
+\[
+ \E[R^2\mathbf{1}_{S=0}]
+ =2^{1-n}\E[2 U_+^2\mathbf{1}_{V\le0}]\le 2^{1-n}.
+\]
+Indeed, after expanding the sum defining \(R^2\), each other row contributes a factor \(1/2\), and \(\E[2U_+^2]=1\). A zero test length contributes nothing. After anchor death, fresh layers preserve the expected squared test length, so by induction \(\E[(a_d^2/n)\mathbf{1}_{b_d=0}]\le d\,2^{1-n}\). The readout and norm preservation carry this discarded mass to an output second-moment cost at most \(2d\,2^{1-n}\).
+
+Consequently \(B'_j=O(1/(nd))\) uniformly, and \(A'_j=O((1+j)^{-2})\). At depth \(e>d\) where the anchor is nonzero, the difference of the proxies equals the difference in the two coupled lengths times \(f(y)/\norm{h_e(y)}\). This last factor has conditional second moment \(2/n\) given all weights through \(e\), by fresh-layer norm preservation and the readout covariance. If the anchor is dead at \(e\), both proxies are zero. Hence \(\E[(g_e-g_d)^2]\le 2B'_{e-d}=O(1/(nd))\). The same gain argument and the two-input formula for variance give \(\E_W\operatorname{Var}_X(g_1)\le B_1=O(1/n)\) for Gaussian inputs. Finally \(\E[(f-g_D)^2]\le 2(B'_{n-D}+2A'_{n-D})+2D\,2^{1-n}=O(1/(nD))\). The last bound uses \(n/4<D\le n/2\), the exact distance identity \(\norm{u-v}^2=(\norm u-\norm v)^2+2\norm u\norm v(1-\rho)\), the independent readout, and the anchor-death estimate.
+
+\section{Cost and the ordinary-sampling benchmark}
+For independent Gaussian inputs, the readout covariance and the two-input variance identity give \(\E_W\operatorname{Var}_X f=B_n+2A_n\). At input let \(R=\norm X/\sqrt n\), \(S=\norm Y/\sqrt n\), \(U=R^2\), \(V=S^2\), and \(Z=U-V\). The first three moments of \(U\) are \(1\), \(1+2/n\), and \(1+6/n+8/n^2\), from the generating function \((1-2t/n)^{-n/2}\). Independence gives \(\E Z^2=4/n\) and
+\[
+ \E[Z^2(R+S)^2]\le 2\E[(U-V)^2(U+V)]=16/n+32/n^2 .
+\]
+Cauchy--Schwarz applied to \(\E Z^2=\E[(R-S)Z(R+S)]\) yields \(B_0=\E(R-S)^2\ge 1/(n+2)\). Conversely \(|R-1|\le |R^2-1|\) gives \(B_0=O(1/n)\). Monotonicity and the radial-increment estimate now give \(B_n=\Theta(1/n)\), while \(A_n=O(n^{-2})\). Hence ordinary \(n^2\)-sample risk is \(\Theta(n^{-3})\), and in particular at least \(1/(3n^3)\) for \(n\ge1\).
+
+Write \(D=2^K\), \(N=4D\), and \(L=K+1\). Then \(n<N\le2n\), and there are \(L\) prefix pools, including the base pool. Use \(M N^2 L\) draws for the base, \(M N^2 L/d\) at each depth-\(d\) prefix correction, and \(M N^2/D\) for the terminal correction, where \(M\) is a positive integer. These counts are integers since every prefix depth \(d\) divides \(D\).
+
+Choose a common constant \(C\) for the variance bounds \(C/(nd)\) for all prefix pools (with \(d=1\) for the base) and \(C/(nD)\) for the terminal pool. Conditional independence of the pools gives total risk at most \(2C/(M nN^2)\le 2C/(M n^3)\). Taking \(M\ge 6C\) matches the lower bound on ordinary \(n^2\)-sample risk. Each prefix draw uses at most \(2d\) layers because both prefix values come from one trajectory. Thus the prefix pools use at most \(2MN^2L^2\) layer calls in total, and the terminal pool uses \(MN^2/D=16MD\) full evaluations. The anchor adds one full evaluation. Charging \(20n^2\) scalar operations per visited layer covers a dense matrix--vector multiply, ReLU, and the amortized input draws, endpoint norms, scalar readouts, ratios, and sample accumulation. Each draw visits at least one layer, and each uses at most two endpoint norms. The prefix calls cost at most \(8Mn^2L^2\) layers (since \(N\le2n\)); full evaluations cost at most \(9Mn^2\) layers, including the anchor. Thus the stated arithmetic bound follows. The Lean result checks the configured sample sizes and this layer-count budget, not a machine execution trace.
+
+\section{What remains open}
+The estimator still samples the prefixes and the full-depth correction. Removing those samples while keeping the error tied to the realized network and maintaining the same order of accuracy is the stronger objective. The near-alignment statement alone does not do this: the prefix lengths still depend on the input, and their mean is not generally the length of the mean activation.
+
+\begin{thebibliography}{99}
+\bibitem{arc} W. Wu et al., \emph{Estimating the expected output of wide random MLPs more efficiently than sampling}, \href{https://arxiv.org/abs/2605.05179}{arXiv:2605.05179}, version 3.
+\bibitem{angles} C. Jakub and M. Nica, \emph{Depth degeneracy in neural networks: Vanishing angles in fully connected ReLU networks on initialization}, \href{https://jmlr.org/papers/v25/23-0350.html}{JMLR 25}, 2024.
+\bibitem{scaling} M. B. Li and M. Nica, \emph{Differential equation scaling limits of shaped and unshaped neural networks}, \href{https://arxiv.org/abs/2310.12079}{arXiv:2310.12079}.
+\bibitem{giles} M. B. Giles, \emph{Multilevel Monte Carlo path simulation}, \href{https://people.maths.ox.ac.uk/gilesm/mlmc.html}{Operations Research 56}, 2008.
+\bibitem{kwon} H. Kwon, \emph{Phase 1 write-up: Monetizing the approach to the moment-propagation frontier}, \href{https://discourse.aicrowd.com/t/18154}{ARC White-Box Estimation Challenge submission 326024}, 2026.
+\bibitem{bong} \texttt{bin\_yong\_bong}, \emph{Exactness is available exactly where it is worthless}, \href{https://github.com/Oishi1029/arc-whestbench-2026/blob/main/WRITEUP.md}{technical write-up}, submission 325573, 2026.
+\bibitem{puffi} Team Puffi, \emph{Phase 1 Write-Ups, Team Puffi}, \href{https://discourse.aicrowd.com/t/phase-1-write-ups-team-puffi/18175}{ARC White-Box Estimation Challenge}, 2026.
+\end{thebibliography}
+\end{document}

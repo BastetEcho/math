@@ -1,5 +1,9 @@
 # math
 
+## Projects
+
+- [Deep random ReLU estimation](projects/arc-deep-estimation/): [Lean-verified same-anchor sampler](projects/arc-deep-estimation/same-anchor-sampling/). The sample-free question remains open.
+
 ## Notes
 
 - [Fourier entropy of bounded-read DNF under product measures](notes/fourier-entropy-bounded-read-dnf/) ([PDF](notes/fourier-entropy-bounded-read-dnf/manuscript.pdf), [LaTeX](notes/fourier-entropy-bounded-read-dnf/manuscript.tex), [BibTeX](notes/fourier-entropy-bounded-read-dnf/citation.bib)). **Status:** [Lean-verified](notes/fourier-entropy-bounded-read-dnf/lean/).
