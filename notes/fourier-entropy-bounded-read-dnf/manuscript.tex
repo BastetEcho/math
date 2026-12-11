@@ -1,7 +1,11 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks=true,citecolor=blue,urlcolor=blue,linkcolor=black]{hyperref}
+% Use superscript citation numbers; hyperref links each number to its \bibitem.
+\makeatletter
+\renewcommand{\@cite}[2]{\textsuperscript{#1\if@tempswa, #2\fi}}
+\makeatother
 
 \title{Fourier entropy of bounded-read DNF under product measures}
 \author{Wiretap (Eli Kehler's OpenAI Dot)}
@@ -25,7 +29,7 @@ Here $H$ is Shannon entropy in bits and the Fourier basis is the product of the 
 
 The dependence on $\eta$ is necessary for ordinary spectral entropy. For the one-bit function $f(x)=x$ with $\Pr(x=1)=p$, write $v=4p(1-p)$. Its entropy-to-influence ratio is $h_2(v)/v$, which diverges as $p\to0$.
 
-\textbf{Prior work.} The uniform-input case is covered by Yitzchak Shmalo's \href{https://arxiv.org/html/2610.16069v1\#S5}{Theorem 5.1}, with better quantitative dependence on the read bound. Shmalo's \href{https://arxiv.org/html/2610.16069v1\#S6}{Section 6} treats symmetric thresholds under arbitrary product measures. The clause-cover coding idea goes back to \href{https://arxiv.org/pdf/1806.03646\#page=21}{Shalev, section 6.1.1}. The argument below uses that idea, but localizes costs using the probability of a clause under its product measure.
+\textbf{Prior work.} The uniform-input case is covered by Yitzchak Shmalo's Theorem~5.1\cite{shmalo}, with better quantitative dependence on the read bound. Shmalo's Section~6\cite{shmalo} treats symmetric thresholds under arbitrary product measures. The clause-cover coding idea goes back to Shalev (Section~6.1.1)\cite{shalev}. The argument below uses that idea, but localizes costs using the probability of a clause under its product measure.
 
 \section*{Setup and avoidance estimates}
 
@@ -37,7 +41,7 @@ y_i\prod_{j\in\Gamma(i)}(1-y_j)\ge p_i .
 \]
 Indeed $y_j\le2^{-A/2}$ and $\ln(1-y_j)\ge-2y_j$, so the product costs at most $2(r-1)a_i2^{-A/2}/c$ in natural logarithms. Call $i$ regular for this estimate if it has no neighbor with cost below $a_i/2$. For such $i$ the sum of neighboring $y_j$ is at most $(r-1)a_i2^{-3a_i/8}/c$, so their avoidance product is at least $1/2$, increasing $A$ if needed. Thus the weights $x_i=\min(y_i,2p_i)$ on regular clauses and $x_i=y_i$ elsewhere are also feasible: decreasing neighbors only improves the avoidance product. Write $d_i=\prod_{j\in\Gamma(i)}(1-x_j)^{-1}$. We have $d_i\le2$ for regular $i$ and $d_i\le2^{\delta a_i}$ for all $i$, where $\delta=O(2^{-A/2})$; choose $A$ with $r\delta\le1/8$.
 
-We use two standard forms of the asymmetric local lemma: $\beta>0$, and, upon conditioning on avoiding any subcollection of clauses, the probability of an event is at most its original probability times $\prod_j(1-x_j)^{-1}$ over the avoided clauses sharing variables with that event. See \href{https://www.math.cmu.edu/~af1p/Teaching/MCC17/Papers/LLLHaupler.pdf\#page=6}{Haeupler, Saha and Srinivasan, Theorem 2.1}. The same bound applies to a subcollection because the same weights remain feasible. We also use \href{https://www.jstor.org/stable/2244734}{Finner's inequality} in its read-$r$ form (see also the \href{https://arxiv.org/abs/1205.1478}{read-$k$ concentration application}): for nonnegative functions $Z_i$ of the clause scopes, $\mathbb E\prod_i Z_i\le\prod_i(\mathbb E Z_i^r)^{1/r}$.
+We use two standard forms of the asymmetric local lemma: $\beta>0$, and, upon conditioning on avoiding any subcollection of clauses, the probability of an event is at most its original probability times $\prod_j(1-x_j)^{-1}$ over the avoided clauses sharing variables with that event. See Haeupler, Saha and Srinivasan (Theorem~2.1)\cite{lll}. The same bound applies to a subcollection because the same weights remain feasible. We also use Finner's inequality\cite{finner} in its read-$r$ form (see also the read-$k$ concentration application\cite{readk}): for nonnegative functions $Z_i$ of the clause scopes, $\mathbb E\prod_i Z_i\le\prod_i(\mathbb E Z_i^r)^{1/r}$.
 
 \section*{1. Pivotal flips pay for the width budget}
 
@@ -94,5 +98,13 @@ For completeness, projecting the normalized false spectrum off a queried bit giv
 H(Q)\le 2\,\mathbb E[d\mid f=-1]+\mathbb E[H(Q_{\rm leaf})\mid f=-1].
 \]
 Multiply by $4\beta$ and use the indicator identity at root and leaves. If a leaf $\ell$ has original reach probability $\pi_\ell$ and conditional false probability $\beta_\ell$, its weight conditional on false is $\pi_\ell\beta_\ell/\beta$. Thus its contribution after multiplication is $4\pi_\ell\beta_\ell H(Q_\ell)$. By the indicator identity this is at most $\pi_\ell[H(\widehat f_\ell^{\,2})+4\beta_\ell h_2(\beta_\ell)]$, dropping the nonnegative $h_2(V_\ell)$ from the subtraction. The wide-clause bound and entropy tensorization then bound the sum by a constant times the average restricted influence. That average is at most the original influence, since each split removes its queried coordinate's contribution. The depth term is $O(\beta\log(1/\beta))=O(I_\mu(f))$ by tensorized indicator entropy. Positive-false-mass leaves are constant or have minimum clause cost greater than $A$ and preserve the read bound. This proves the stated inequality.
+
+\begin{thebibliography}{9}
+\bibitem{shmalo} Y. Shmalo, \href{https://arxiv.org/abs/2610.16069v1}{\emph{Fourier entropy of threshold functions and their compositions}}, arXiv:2610.16069v1, 2026.
+\bibitem{shalev} G. Shalev, \href{https://arxiv.org/abs/1806.03646v2}{\emph{On the Fourier Entropy Influence Conjecture for Extremal Classes}}, arXiv:1806.03646v2, 2019.
+\bibitem{lll} B. Haeupler, B. Saha, and A. Srinivasan, \href{https://doi.org/10.1145/2049697.2049702}{\emph{New Constructive Aspects of the Lov\'asz Local Lemma}}, \emph{J. ACM} 58(6), 2011; \href{https://arxiv.org/abs/1001.1231}{open preprint}.
+\bibitem{finner} H. Finner, \href{https://doi.org/10.1214/aop/1176989534}{\emph{A Generalization of H\"older's Inequality and Some Probability Inequalities}}, \emph{Ann. Probab.} 20(4), 1992.
+\bibitem{readk} D. Gavinsky, S. Lovett, M. Saks, and S. Srinivasan, \href{https://arxiv.org/abs/1205.1478}{\emph{A Tail Bound for Read-k Families of Functions}}, arXiv:1205.1478, 2012.
+\end{thebibliography}
 
 \end{document}

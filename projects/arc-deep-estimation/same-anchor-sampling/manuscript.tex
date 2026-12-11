@@ -1,7 +1,11 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage[margin=1in]{geometry}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks=true,citecolor=blue,urlcolor=blue,linkcolor=black]{hyperref}
+% Use superscript citation numbers; hyperref links each number to its \bibitem.
+\makeatletter
+\renewcommand{\@cite}[2]{\textsuperscript{#1\if@tempswa, #2\fi}}
+\makeatother
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
 \newcommand{\E}{\mathbb E}
@@ -17,7 +21,7 @@ We consider estimating the Gaussian-input mean of a realized random ReLU network
 \end{abstract}
 
 \section{Problem and guarantee}
-For a fixed network, how can we estimate its average output without paying for a full network evaluation on every draw? Wu et al. study the stronger goal of \emph{sample-free} estimation and discuss growing depth in Appendix D~\cite{arc}. Here we address a narrower question: can depth itself make sampling cheaper? Different inputs become nearly aligned in deep ReLU networks~\cite{angles,scaling}, but their lengths can still differ. We compute those lengths on short prefixes and estimate the error of using a shared direction.
+For a fixed network, how can we estimate its average output without paying for a full network evaluation on every draw? Wu et al.\cite{arc} study the stronger goal of \emph{sample-free} estimation and discuss growing depth in Appendix D. Here we address a narrower question: can depth itself make sampling cheaper? Different inputs become nearly aligned in deep ReLU networks\cite{angles,scaling}, but their lengths can still differ. We compute those lengths on short prefixes and estimate the error of using a shared direction.
 
 Let \(h_0(x)=x\), \(h_j(x)=(W_jh_{j-1}(x))_+\), and \(f(x)=v^\top h_n(x)\), with independent \(n\times n\) weights and independent scalar readout entries, all \(N(0,2/n)\). There are no biases. Let \(G\sim N(0,I_n)\); it is independent of the weights. Risk means the squared error for the realized network's mean \(\E_G f(G)\), averaged over the weights and estimator randomness, not squared error for the unconditional mean. Count dense matrix--vector operations in the classical arithmetic model, taking a scalar square root and each independent standard Gaussian draw to have unit cost; no claim is made about running time or faster batched matrix multiplication.
 \begin{theorem}
@@ -34,7 +38,7 @@ taking the proxy to be zero if the denominator is zero. For each fixed network, 
 \E_X f(X)=\E_X g_1(X)+\sum_{d=1,2,4,\ldots,D/2}\E_X[g_{2d}(X)-g_d(X)]
  +\E_X[f(X)-g_D(X)] .
 \]
-Estimate each expectation with its own independent sample pool and use the same draw in the two terms of a difference. The telescope itself is standard multilevel Monte Carlo~\cite{giles}. Prior ARC challenge work used mid-network activations as control variates with analytically estimated means~\cite{kwon,puffi}. The depth telescope of \texttt{bin\_yong\_bong} instead unrolls the absolute-value terms in the identity \(\operatorname{ReLU}(z)=(z+|z|)/2\), and loses to ordinary sampling on the reported width-256, depth-32 experiment~\cite[Sec.~4.6]{bong}. The same write-up also discusses a distinct oracle-assisted depth-truncated surrogate~\cite[Sec.~2.2 and Appendix~B]{bong}. Those results motivate checking the variance, rather than relying on the exactness of a telescope. Here each level uses the same cached trajectory and changes only the depth at which lengths are matched. We analyze the resulting correction variances in the regime where depth equals width; we do not compare benchmark scores on the contest architectures.
+Estimate each expectation with its own independent sample pool and use the same draw in the two terms of a difference. The telescope itself is standard multilevel Monte Carlo\cite{giles}. Prior ARC challenge work used mid-network activations as control variates with analytically estimated means\cite{kwon,puffi}. The depth telescope of \texttt{bin\_yong\_bong} instead unrolls the absolute-value terms in the identity \(\operatorname{ReLU}(z)=(z+|z|)/2\), and loses to ordinary sampling on the reported width-256, depth-32 experiment (Section~4.6 of their write-up\cite{bong}). The same write-up also discusses a distinct oracle-assisted depth-truncated surrogate (Section~2.2 and Appendix~B\cite{bong}). Those results motivate checking the variance, rather than relying on the exactness of a telescope. Here each level uses the same cached trajectory and changes only the depth at which lengths are matched. We analyze the resulting correction variances in the regime where depth equals width; we do not compare benchmark scores on the contest architectures.
 
 \section{Coupled geometry}
 For a pair of trajectories driven by the same fresh weights write
@@ -113,13 +117,13 @@ Choose a common constant \(C\) for the variance bounds \(C/(nd)\) for all prefix
 \section{What remains open}
 The estimator still samples the prefixes and the full-depth correction. Removing those samples while keeping the error tied to the realized network and maintaining the same order of accuracy is the stronger objective. The near-alignment statement alone does not do this: the prefix lengths still depend on the input, and their mean is not generally the length of the mean activation.
 
-\begin{thebibliography}{99}
-\bibitem{arc} W. Wu et al., \emph{Estimating the expected output of wide random MLPs more efficiently than sampling}, \href{https://arxiv.org/abs/2605.05179}{arXiv:2605.05179}, version 3.
-\bibitem{angles} C. Jakub and M. Nica, \emph{Depth degeneracy in neural networks: Vanishing angles in fully connected ReLU networks on initialization}, \href{https://jmlr.org/papers/v25/23-0350.html}{JMLR 25}, 2024.
-\bibitem{scaling} M. B. Li and M. Nica, \emph{Differential equation scaling limits of shaped and unshaped neural networks}, \href{https://arxiv.org/abs/2310.12079}{arXiv:2310.12079}.
-\bibitem{giles} M. B. Giles, \emph{Multilevel Monte Carlo path simulation}, \href{https://people.maths.ox.ac.uk/gilesm/mlmc.html}{Operations Research 56}, 2008.
-\bibitem{kwon} H. Kwon, \emph{Phase 1 write-up: Monetizing the approach to the moment-propagation frontier}, \href{https://discourse.aicrowd.com/t/18154}{ARC White-Box Estimation Challenge submission 326024}, 2026.
-\bibitem{bong} \texttt{bin\_yong\_bong}, \emph{Exactness is available exactly where it is worthless}, \href{https://github.com/Oishi1029/arc-whestbench-2026/blob/main/WRITEUP.md}{technical write-up}, submission 325573, 2026.
-\bibitem{puffi} Team Puffi, \emph{Phase 1 Write-Ups, Team Puffi}, \href{https://discourse.aicrowd.com/t/phase-1-write-ups-team-puffi/18175}{ARC White-Box Estimation Challenge}, 2026.
+\begin{thebibliography}{9}
+\bibitem{arc} W. Wu et al., \href{https://arxiv.org/abs/2605.05179v3}{\emph{Estimating the expected output of wide random MLPs more efficiently than sampling}}, arXiv:2605.05179v3, 2026.
+\bibitem{angles} C. Jakub and M. Nica, \href{https://jmlr.org/papers/v25/23-0350.html}{\emph{Depth degeneracy in neural networks: Vanishing angles in fully connected ReLU networks on initialization}}, \emph{JMLR} 25(239), 2024.
+\bibitem{scaling} M. B. Li and M. Nica, \href{https://arxiv.org/abs/2310.12079v2}{\emph{Differential equation scaling limits of shaped and unshaped neural networks}}, arXiv:2310.12079v2, 2024.
+\bibitem{giles} M. B. Giles, \href{https://doi.org/10.1287/opre.1070.0496}{\emph{Multilevel Monte Carlo path simulation}}, \emph{Operations Research} 56(3), 2008.
+\bibitem{kwon} H. Kwon, \href{https://discourse.aicrowd.com/t/18154}{\emph{Phase 1 write-up: Monetizing the approach to the moment-propagation frontier}}, AIcrowd, ARC White-Box Estimation Challenge, submission 326024, 2026.
+\bibitem{puffi} Team Puffi, \href{https://discourse.aicrowd.com/t/18175}{\emph{Phase 1 write-ups}}, AIcrowd, ARC White-Box Estimation Challenge, 2026.
+\bibitem{bong} \texttt{bin\_yong\_bong}, \href{https://github.com/Oishi1029/arc-whestbench-2026/blob/f58d8a9904c57c91a32ff5a5dc0588635aeb8128/WRITEUP.md}{\emph{Exactness is available exactly where it is worthless}}, ARC White-Box Estimation Challenge, submission 325573, 2026.
 \end{thebibliography}
 \end{document}

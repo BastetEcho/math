@@ -1,7 +1,11 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,booktabs}
-\usepackage[hidelinks]{hyperref}
+\usepackage[colorlinks=true,citecolor=blue,urlcolor=blue,linkcolor=black]{hyperref}
+% Use superscript citation numbers; hyperref links each number to its \bibitem.
+\makeatletter
+\renewcommand{\@cite}[2]{\textsuperscript{#1\if@tempswa, #2\fi}}
+\makeatother
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
 \newcommand{\Q}{\mathbb{Q}}
@@ -38,7 +42,7 @@ Let \(X_1,\dots,X_n\) be independent panels and
 \]
 for every choice of values of positive probability, with the empty
 set giving the unconditional probability. This is the panel analogue of
-correlation immunity for product distributions \cite{hellerstein}.
+correlation immunity for product distributions\cite{hellerstein}.
 It concerns observation of values, not the choice of values by a player.
 
 \begin{theorem}\label{thm:main}
@@ -104,7 +108,7 @@ derivation has \(Dt=1\), a contradiction.
 \end{proof}
 Equivalently, the bias is a critical value of the rational polynomial
 for the expected payoff in affine simplex coordinates; the algebraicity
-of such critical values is classical \cite{grigoriev}.
+of such critical values is classical\cite{grigoriev}.
 
 \section{Constructions}
 \paragraph{Rational biases.}
@@ -197,8 +201,8 @@ this bias with two observations, by Lemma~\ref{lem:two}.
 For singleton observations the model is equivalent to a common-payoff
 finite game at a totally mixed equilibrium with the same Boolean
 payoff in every player's table. General games can encode algebraic
-sets of totally mixed equilibria \cite{datta}; common Boolean payoff
-games also arise in work on Nash components \cite{balkenborg}.
+sets of totally mixed equilibria\cite{datta}; common Boolean payoff
+games also arise in work on Nash components\cite{balkenborg}.
 The conclusion here concerns the minimum panel count for a specified
 bias and immunity under joint observation. It is not a result on the
 Fourier entropy--influence conjecture. The companion Lean development
@@ -209,26 +213,10 @@ is checked by exact arithmetic, separately from the Lean theorem.
 We do not claim priority for the classical algebraicity obstruction.
 
 \begin{thebibliography}{9}
-\bibitem{hellerstein}
-L. Hellerstein, B. Rosell, E. Bach, S. Ray, and D. Page.
-Exploiting product distributions to identify relevant variables of
-correlation immune functions. \emph{J. Mach. Learn. Res.} 10
-(2009), 2375--2411.
-\href{https://www.jmlr.org/papers/v10/hellerstein09a.html}{Journal link}.
-\bibitem{grigoriev}
-D. Grigoriev and N. Vorobjov, Jr.
-Solving systems of polynomial inequalities in subexponential time.
-\emph{J. Symbolic Comput.} 5 (1988), 37--64.
-\href{https://logic.pdmi.ras.ru/~grigorev/pub/grigoriev1_201205.pdf}{Article}.
-\bibitem{datta}
-R. S. Datta. Universality of Nash equilibria.
-\emph{Math. Oper. Res.} 28 (2003), 424--432.
-\href{https://arxiv.org/abs/math/0301001}{arXiv:math/0301001}.
-\bibitem{balkenborg}
-D. Balkenborg and D. Vermeulen.
-Universality of Nash components. \emph{Games Econ. Behav.} 86
-(2014), 67--76.
-\href{https://www.sciencedirect.com/science/article/abs/pii/S0899825614000542}{Journal link}.
+\bibitem{hellerstein} L. Hellerstein, B. Rosell, E. Bach, S. Ray, and D. Page, \href{https://www.jmlr.org/papers/v10/hellerstein09a.html}{\emph{Exploiting product distributions to identify relevant variables of correlation immune functions}}, \emph{J. Mach. Learn. Res.} 10 (2009), 2375--2411.
+\bibitem{grigoriev} D. Grigoriev and N. Vorobjov, Jr., \href{https://doi.org/10.1016/S0747-7171(88)80005-1}{\emph{Solving systems of polynomial inequalities in subexponential time}}, \emph{J. Symbolic Comput.} 5 (1988), 37--64.
+\bibitem{datta} R. S. Datta, \href{https://arxiv.org/abs/math/0301001}{\emph{Universality of Nash equilibria}}, \emph{Math. Oper. Res.} 28 (2003), 424--432.
+\bibitem{balkenborg} D. Balkenborg and D. Vermeulen, \href{https://doi.org/10.1016/j.geb.2014.03.010}{\emph{Universality of Nash components}}, \emph{Games Econ. Behav.} 86 (2014), 67--76.
 \end{thebibliography}
 \end{document}
 
