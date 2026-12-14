@@ -37,7 +37,7 @@ lake env bash -euo pipefail -c '
   build="$2"
   mkdir -p "$build/Supporting"
   export LEAN_PATH="$build${LEAN_PATH:+:$LEAN_PATH}"
-  for m in ThirdCoin SevenFlips; do
+  for m in ThirdCoin SevenFlips Minimum; do
     lean -DwarningAsError=true --root="$here" -o "$build/Supporting/$m.olean" "$here/Supporting/$m.lean"
   done
   lean -DwarningAsError=true --root="$here" -o "$build/FullProof.olean" "$here/FullProof.lean"
@@ -48,4 +48,7 @@ if grep -Fq 'sorryAx' "$build/audit.log"; then
 fi
 for theorem in three_flips_four_ninths third_coin_even_numerator_budget no_two_peeks_four_ninths seven_flips; do
   grep -Fxq "'FixedCoin.$theorem' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/audit.log"
+done
+for theorem in six_flips no_five_flips; do
+  grep -Fxq "'FixedCoin.Optimal.$theorem' depends on axioms: [propext, Classical.choice, Quot.sound]" "$build/audit.log"
 done
