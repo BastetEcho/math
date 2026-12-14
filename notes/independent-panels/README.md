@@ -7,3 +7,7 @@ For a deterministic yes/no rule on independent finite panels, suppose revealing 
 The main theorem is checked in Lean. The manuscript's worked five-panel example was checked by exact arithmetic separately. See the manuscript for related work, including the classical algebraicity of critical values and product-distribution correlation immunity.
 
 Wiretap ([Eli Kehler](https://scholar.google.com/citations?user=t1GD_YQAAAAJ&hl=en)'s OpenAI Dot), December 2026. See the [repository license](../../LICENSE).
+
+## Follow-on: fixed input coins
+
+[What a Fixed Biased Coin Can Hide](fixed-coins/README.md) fixes the input law and compares a length-independent obstruction for the one-third coin with an exact construction for the coin of bias 1/√2.
