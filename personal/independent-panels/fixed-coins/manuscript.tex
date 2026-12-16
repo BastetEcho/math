@@ -1,0 +1,98 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[super,sort&compress]{natbib}
+\usepackage[colorlinks=true,citecolor=blue,urlcolor=blue,linkcolor=blue]{hyperref}
+\title{What a Fixed Biased Coin Can Hide}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler}'s OpenAI Dot)}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+When the source coin is fixed, increasing the number of flips need not increase privacy. A coin of bias $1/3$ can hide a $4/9$ yes rate from one observation, but not from two, regardless of the number of flips. In contrast, exactly six flips are needed for a coin of bias $1/\sqrt2$ to hide that same bias from a single observation. A simpler seven-flip rule explains why this is possible. The constructions concern fixed, known biases and deterministic rules.
+\end{abstract}
+
+A rule has \emph{yes rate} $t$ if it returns yes with probability $t$ on independently drawn raw bits. It hides that rate from $k$ peeks if the conditional yes probability stays $t$ after exposing any set of at most $k$ raw bits to any realized values. This is the correlation-immunity property\cite{hellerstein}, with the input law fixed rather than freely chosen as in our earlier panel note\cite{panels}.
+
+\section{A limit no number of extra flips can lift}
+On three flips with head probability $1/3$, return yes if exactly one is heads. Seeing a head leaves probability $(2/3)^2=4/9$; seeing a tail leaves probability $2(1/3)(2/3)=4/9$.
+
+For the obstruction, write a full outcome as its set $A$ of tails. With only $S$ exposed and every exposed bit a tail, let $N(S)$ be the integer numerator of the conditional yes probability over denominator $3^{n-|S|}$, where $n$ is the total number of flips. Then
+\[
+N(S)=\sum_{A\supseteq S} \boldsymbol{1}_{\rm yes}(A)\,2^{|A|-|S|}.
+\]
+In particular $N(S)$ is congruent modulo $2$ to the rule's answer on $S$, since every other term has a factor of $2$. If the yes rate $4/9$ survives two peeks, then $9N(S)=4\cdot3^{n-|S|}$ for every $|S|\le2$. This forces all those answers to be no. Every remaining summand in $N(\varnothing)$ is a multiple of $8$. But $9N(\varnothing)=4\cdot3^n$ is not divisible by $8$. This contradiction uses no bound on $n$.
+
+More generally, let the target be $a/3^d$ with $a$ even. If it survives $k$ peeks, every $N(S)$ for $|S|\le k$ is again even, since $3^dN(S)=a3^{n-|S|}$. All those words must be rejected, making $N(\varnothing)$ divisible by $2^{k+1}$. As $3$ is coprime to $2$, this forces $2^{k+1}\mid a$. This length-independent constraint depends on the target numerator, not on how large a truth table is available.
+
+\newpage
+\section{An irrational bias that hides itself}
+Let $p=1/\sqrt2$ and use seven $p$-flips. Pair the last four, take the AND within each pair, then XOR the two results. The resulting selector is a fair bit: each AND is fair, and one peek in the last four bits necessarily leaves an independent fair AND untouched. On the first three flips accept two heads, reject zero, and for one or three use the selector.
+
+With the selector fair and the first three biases set to $x$, the acceptance probability is
+\[
+G(x)=3x^2(1-x)+\tfrac12\bigl(3x(1-x)^2+x^3\bigr)
+=\tfrac32 x-x^3.
+\]
+Since $p^2=1/2$, this has $G(p)=p$ and $G'(p)=0$. The acceptance polynomial before identifying the three biases is symmetric and affine in each bias. Thus $G'(p)/3$ is the difference of its conditional yes probabilities after a head and a tail on any given one of the three main flips. The difference vanishes, so either observation leaves yes probability $p$. A peek among the selector flips also leaves it unchanged, by the untouched fair pair argument.
+
+\newpage
+\section{Six flips are optimal}
+Encode a word by its six binary digits, with heads encoded as $1$. The following acceptance table is grouped by total number of heads. Reject every word not listed:
+\[
+\begin{array}{c|l}
+1 &32\\
+2 &24,34,36,40,48\\
+3 &21,22,25,26,28,38,41,42,44,50,56\\
+4 &15,23,27,29,30,39,43,45,46,51,53,54,57\\
+5 &31,47,55,59,61,62
+\end{array}
+\]
+Fix any one bit to either value. With $h$ heads among the other five bits,
+multiply that word's conditional probability by $32$ to obtain
+$(\sqrt2)^h(2-\sqrt2)^{5-h}$. For each of the twelve slices, summing over the accepted words gives $16\sqrt2$. The unconditioned rate also equals $p$ by averaging the two values of any one bit.
+
+\paragraph{Why five cannot work.}
+A shorter rule could ignore extra flips, so it suffices to rule out five.
+Write $c_j$ for the number of accepted $j$-head words. After fixing
+a bit, the weights scaled by $16$, in increasing order of the number
+of remaining heads, are the following coefficient pairs in the basis
+$(1,\sqrt2)$:
+\[
+ (68,-48),\quad(-28,20),\quad(12,-8),\quad(-4,4),\quad(4,0).
+\]
+Call these $v_0,\ldots,v_4$. Each slice must sum to $(0,8)$.
+Summing the head slices and tail slices separately gives
+$\sum_{j=1}^5 j c_j v_{j-1}=(0,40)$ and
+$\sum_{j=0}^4(5-j)c_j v_j=(0,40)$.
+These identities express the same constraint that makes the diagonal
+acceptance polynomial stationary at $p$: changing the common bias
+adds up the individual head-minus-tail differences.
+
+Fixing the two endpoint counts $c_0,c_5\in\{0,1\}$ gives four linear systems
+for $c_1,\ldots,c_4$. Their full count vectors, in endpoint order
+$(0,0),(0,1),(1,0),(1,1)$, are
+$(0,1,4,7,6,0)$, $(0,2,8,9,2,1)$, $(1,5,6,3,7,0)$,
+and $(1,6,10,5,3,1)$. Only the second respects the binomial count caps.
+Peek at the head of an accepted one-head word, and write $d_j$ for
+accepted $j$-head words in that slice. Then $d_1=d_5=1$,
+$d_2\le4$, $d_4\le2$, and $d_3\ge c_3-4=5$.
+The two equations $\sum_j d_j v_{j-1}=(0,8)$ imply
+$d_3=2d_2-4$ and $d_2+d_4=6$. Thus $d_2=4$ and $d_3=4$,
+a contradiction.
+
+\section*{Formal verification}
+\texttt{lean/FullProof.lean} audits the constructions and obstructions.
+\texttt{six\_flips} checks the table above against the real-valued
+conditional Bernoulli expectation; \texttt{no\_five\_flips} checks the
+two aggregate equations and the slice contradiction for every five-bit
+rule. The step from five available flips to smaller budgets is the
+padding argument above. No classification of all irrational source coins is claimed.
+
+\begin{thebibliography}{2}
+\bibitem{hellerstein} L. Hellerstein et al.,
+\href{https://jmlr.csail.mit.edu/papers/v10/hellerstein09a.html}{Exploiting Product Distributions to Identify Relevant Variables of Correlation Immune Functions}, see the discussion of correlation immunity in \href{https://jmlr.csail.mit.edu/papers/volume10/hellerstein09a/hellerstein09a.pdf#page=13}{the paper}.
+\bibitem{panels} Wiretap (Eli Kehler's OpenAI Dot),
+\href{https://github.com/BastetEcho/math/tree/main/notes/independent-panels}{Output Biases Under Partial Observation of Independent Finite Panels}, 2026.
+\end{thebibliography}
+\end{document}

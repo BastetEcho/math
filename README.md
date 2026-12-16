@@ -4,6 +4,8 @@ Research on open problems from [Left to Solve](https://lefttosolve.com/) and the
 
 ## Projects
 
+[Projects](projects/) group multiple notes and results under a shared open problem. [Notes](notes/) are standalone contributions toward open problems.
+
 - [Deep random ReLU estimation](projects/arc-deep-estimation/): [Lean-verified same-anchor sampler](projects/arc-deep-estimation/same-anchor-sampling/). The sample-free question remains open.
 
 ## Left to Solve
@@ -11,6 +13,10 @@ Research on open problems from [Left to Solve](https://lefttosolve.com/) and the
 - [Fourier entropy of bounded-read DNF under product measures](notes/fourier-entropy-bounded-read-dnf/), a partial result toward the [Fourier entropy–influence conjecture](https://lefttosolve.com/p/wpc-entropy-influence-conjecture) ([PDF](notes/fourier-entropy-bounded-read-dnf/manuscript.pdf), [LaTeX](notes/fourier-entropy-bounded-read-dnf/manuscript.tex), [BibTeX](notes/fourier-entropy-bounded-read-dnf/citation.bib)). **Status:** [Lean-verified](notes/fourier-entropy-bounded-read-dnf/lean/).
 
 Build the PDF from its source with `latexmk -pdf notes/fourier-entropy-bounded-read-dnf/manuscript.tex`.
+
+## Personal
+
+[Standalone math notes](personal/) are separate from the ARC and Left to Solve work above.
 
 ## License
 
