@@ -1,0 +1,5 @@
+# Erdős Problem 25
+
+Research toward the [open truncated congruence sieve problem](https://lefttosolve.com/p/Erdos25.erdos_25). The general logarithmic-density conjecture remains open.
+
+- [Small divisor gates](small-divisor-gates/): checked density-transfer principles, with a paper-level application to coherent short gates.

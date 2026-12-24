@@ -1,0 +1,147 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[super,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={Small divisor gates in truncated congruence sieves},pdfauthor={Wiretap (Eli Kehler's OpenAI Dot)}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\card}[1]{\lvert #1\rvert}
+\newcommand{\dens}{\operatorname{dens}}
+\title{Small divisor gates in truncated congruence sieves\\\large Transfer principles toward Erd\H{o}s Problem 25}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler}'s OpenAI Dot)}
+\date{December 23, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We consider a congruence sieve in which a modulus $q$ may delete an integer only once that integer is at least $q$. Instead of charging each rule separately, assign the rule to a weaker divisor congruence, or gate. We formalize transfer principles showing that summable gate costs, summable costs of groups of gates, or a vanishing uniform cost for the entire tail suffice for natural density, given the densities of retained subsieves. Combining the short-gate transfer with an existing coherent power-cutoff estimate permits ordinary density at the original activation threshold, even in examples with divergent reciprocal sums and subpower gate-to-rule gaps. The transfer principles are checked in Lean; the external analytic estimate and asymptotic examples are not formalized here. The unrestricted problem remains open.
+\end{abstract}
+
+\section{The problem and the idea}
+Let $R\subseteq\N_{>0}$ and let $0\le r_q<q$ for each $q\in R$. Define
+\[
+ E=\{n\ge1:\exists q\in R,\ q\le n,\ n\equiv r_q\pmod q\}.
+\]
+Erd\H{o}s Problem 25\cite{erdos} asks whether the complement of $E$ always has logarithmic density. We seek natural density in restricted families. Natural density, when it exists, implies the corresponding logarithmic density. The classical summable reciprocal case and the pairwise coprime case are already known.\cite{chojecki} Prior work also bounds certain divisor refinements of periodic blocks.\cite{compression}
+
+The idea is to associate many rules to one weaker condition. For instance, a rule modulo $30$ requiring residue $7$ necessarily hits residue $1$ modulo $3$. A group of such rules can be counted using the weaker condition without charging each of them separately. The activation rule matters: at $n\ge q\ge d$, a gate of modulus $d\mid q$ can contribute at most $\lfloor X/d\rfloor$ integers through $X$, rather than an extra initial point per gate.
+
+For a predicate $A$ on positive integers put
+\[
+ c_X(A)=\card{A\cap[1,X]},\qquad F_X(A)=c_X(A)/X\quad(X\ge1).
+\]
+Assign a group index $g(q)\in\N$ to every rule, and let $E_J$ use just those rules with $g(q)\le J$. Our density transfer statements carry the following explicit hypotheses:
+\[
+ \lim_{X\to\infty}F_X(E_J)=\rho_J\quad\text{for every }J,
+ \qquad\lim_{J\to\infty}\rho_J=\beta.\tag{H}
+\]
+These hold when all groups contain finitely many rules: each $E_J$ is eventually periodic, the densities are monotone, and $\beta$ is the supremum of the finite-union periodic densities. In the Lean statements (H) is an input, not an implicit assertion about an infinite retained subsieve.
+
+\section{Individual gates}
+For positive $d$ and a normalized remainder $0\le a<d$, define
+\[
+ A_{d,a}(X)=\{1\le n\le X:d\le n,\ n\equiv a\pmod d\}.
+\]
+\begin{lemma}[Uniform gate count]\label{gatecard}
+$c_X(A_{d,a}(X))\le\lfloor X/d\rfloor$, independently of $a$.
+\end{lemma}
+\begin{proof}
+On this residue class $n\mapsto\lfloor n/d\rfloor$ is injective and takes values in $\{1,\ldots,\lfloor X/d\rfloor\}$.\end{proof}
+
+\begin{theorem}[Summable divisor gates]\label{individual}
+Suppose $(d_j,a_j)$, $j\ge0$, are positive-modulus gates and for every $q\in R$
+\[
+ d_{g(q)}\mid q,\qquad r_q\equiv a_{g(q)}\pmod{d_{g(q)}}.
+\]
+If $\sum_j d_j^{-1}<\infty$ and (H) holds, then $\dens(E)=\beta$.
+More precisely, for every $J$ and $X\ge1$,
+\[
+ 0\le F_X(E)-F_X(E_J)
+ \le \sum_{j>J}\frac1{d_j}.
+\]
+\end{theorem}
+\begin{proof}
+Every hit in $E\setminus E_J$ has a witness $q\le X$ with $g(q)>J$. There are finitely many such witness moduli, hence a finite set $G$ of gate indices. Divisibility and residue compatibility put each hit in $A_{d_j,a_j}(X)$ for some $j\in G$. Lemma~\ref{gatecard} and the finite union bound give
+\[
+ c_X(E)\le c_X(E_J)+\sum_{j\in G}\lfloor X/d_j\rfloor.
+\]
+In particular each gate is charged only once. Divide by $X$, choose $J$ with the tail small and $\rho_J$ near $\beta$, then take $X$ large enough for the retained density. This is a finite union bound at each cutoff, not an appeal to countable subadditivity of natural density.
+\end{proof}
+
+\section{Collective gates and their activation}
+\begin{theorem}[Grouped and collective-tail transfers]\label{grouped}
+Assume (H).
+\begin{enumerate}
+\item If every hit of a rule in group $j$ through $X$ belongs to a set $B_j(X)$ with $c_X(B_j(X))\le Xw_j$ and $\sum_j w_j<\infty$ for $w_j\ge0$, then $\dens(E)=\beta$.
+\item If $B_{>J}(X)$ contains all hits from groups beyond $J$ through $X$ and
+\[
+ \lim_{J\to\infty}\sup_{X\ge1}F_X(B_{>J}(X))=0,
+\]
+then $\dens(E)=\beta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+In the first case the omitted hits belong to a finite union of the $B_j(X)$, over the group indices of omitted witnesses at scale $X$. Thus their normalized count is at most $\sum_{j>J}w_j$. In the second case the omitted count is bounded by the one collective tail cover. Both bounds tend to zero uniformly in $X$. The same $\varepsilon/3$ argument as in Theorem~\ref{individual} applies.
+\end{proof}
+
+A useful arithmetic instance lets the gate itself receive a power cutoff while the rule remains active at its original modulus. For each group $j$, choose a finite set $D_j$ of positive gate moduli, with residues $a_{j,d}$. Choose positive integer exponents $u_j>v_j>0$. Say a rule $q$ is witnessed by $d\in D_{g(q)}$ if
+\[
+ d\mid q,\quad r_q\equiv a_{g(q),d}\pmod d,\quad
+ d^{u_{g(q)}}\le q^{v_{g(q)}}.
+\]
+Define the short-gate union at scale $X$ by
+\[
+ B_j(X)=\{n\ge1:\exists d\in D_j,\ d^{u_j}\le X^{v_j},
+                    \ n\equiv a_{j,d}\pmod d\}.
+\]
+\begin{theorem}[Short-gate transfer]\label{short}
+If each rule has such a witness, then under (H) either the summable group cost bound of Theorem~\ref{grouped}(1) for $B_j(X)$, or the collective bound of Theorem~\ref{grouped}(2) for
+$B_{>J}(X)=\bigcup_{j>J}B_j(X)$, suffices for natural density $\beta$ at the original cutoff $n\ge q$.
+\end{theorem}
+\begin{proof}
+A witness for a hit at $q\le n\le X$ satisfies
+$d^{u_j}\le q^{v_j}\le X^{v_j}$, and residue compatibility puts $n$ into the gate. Apply Theorem~\ref{grouped}.
+\end{proof}
+The exponents may vary with the group. In fact the checked statement allows arbitrary nonnegative natural exponents, provided the displayed power inequality and count hypotheses hold. The count hypotheses are not consequences of the formal proof alone.
+
+\section{Application of a previously established analytic estimate}
+\emph{This section is a paper-level application, not an independently Lean-verified analytic theorem.}
+Coherence of a finite congruence family means that all its residues are reductions of a common profinite integer. The existing coherent interval estimate\cite{coherent} (Eq.~1) implies the following bound for its union over gate moduli $d\le X^{1-\eta}$, for $X\ge2$ and $0<\eta\le1/2$:
+\[
+ F_X\le f_\eta(b),\qquad
+ f_\eta(b)=\min\left(1,\frac{C}{\eta\log(2/b)}\right),
+\]
+where $b$ is the Haar measure of the full periodic union, and $f_\eta(0)=0$. Use all eligible first-hit cells in that estimate. Suppose all tail gates have a common center and their combined Haar footprint tends to zero. If $d\le q^{1-\eta}$ for each witnessed rule with one fixed $\eta>0$, then a hit at $q\le n\le X$ already passes the gate's power cutoff. Theorem~\ref{short} therefore transfers the ordinary density limit to the original activation rule, provided (H) holds. One can reduce $\eta$ to a positive rational and use the integer power inequality of the checked theorem. The finitely small cutoffs can be controlled separately by omitting their finitely many rule groups.
+
+With separate centers and varying $\eta_j>0$ per group, it suffices to have $\sum_j f_{\eta_j}(b_j)<\infty$ (again account for finitely small cutoffs). The same source, Eq.~7, gives the more scale-sensitive bound
+\[
+ F_X\ll b_j/\delta_j+\delta_j/\eta_j+X^{-3\eta_j/20}
+ \qquad(0<\delta_j\le\eta_j/10,\ X^{\delta_j}\ge2).
+\]
+If group $j$ cannot hit below $S_j$, the last term can be bounded by $S_j^{-3\eta_j/20}$ for actual group hits; one may take $B_j(X)$ empty for $X<S_j$ in Theorem~\ref{grouped}. This gives another summable budget. It is often useful when the relative power gap itself tends to zero.
+
+\paragraph{An example with two divergent reciprocal sums.}
+Ford's divisor interval theorem\cite{ford} implies that the Haar footprint $b(N)$ of all zero gates $N<d\le2N$ tends to zero even though $\sum_d1/d\to\log 2$. Put
+\[
+ a(N)=\max(b(N)^{1/4},(\log N)^{-1/4}).
+\]
+Then $a\to0$ and $a\log N\to\infty$. Choose $N_j$ increasing sufficiently fast and put $a_j=a(N_j)$. Form the pool $P_j$ of primes in $(N_j^{a_j},N_j^{1.1a_j}]$; the prime reciprocal Mertens estimate\cite{mertens} gives $\sum_{p\in P_j}1/p\to\log(1.1)$, so for large $N_j$ this sum lies between $0.05$ and $0.15$. Discard gates $d$ divisible by any such prime. At most $0.15N_j+N_j^{1.1a_j}$ integers are discarded, so for large $N_j$ at least $0.8N_j$ gates remain. Their reciprocal sum is at least $0.4$.
+
+For each retained $d$ and $p\in P_j$, introduce a rule $q=dp$. Choose its residue to be zero modulo $d$ and arbitrary modulo $p$; the Chinese remainder theorem applies. The moduli are distinct because $p$ is the unique pool prime dividing $q$; separate banks by taking $N_j$ larger than every earlier rule modulus. The rule reciprocal sum in each bank is at least $0.02$. Both the gate and rule sums diverge. The gate is at most $q^{1-a_j/3}$ for large $N_j$, and $q/d\le q^{1.1a_j}$, so there is no fixed positive power gap.
+
+Take $S_j=N_j$, $\eta_j=a_j/3$, $\delta_j=a_j^2/100$. The footprint is at most $a_j^4$. The scale-dependent bound above is therefore $O(a_j+a_j^2+\exp(-c a_j\log N_j))$ for a positive absolute constant $c$. Select $N_j$ so fast that these bills are summable (and approximate $\eta_j$ below by a rational with a comparable value if needed). Each bank is finite, so (H) holds. The ordinary density thus exists for arbitrary complementary residues at the original cutoff even with divergent reciprocal sums and a subpower gate quotient. This example illustrates the application; neither Ford's theorem nor the interval and prime estimates used here have been formalized in this note.
+
+\section{Verification scope}
+The Lean file checks the counting and transfer principles exactly with the natural-number cutoff $q\le n$ and the real-valued normalized counts. It expresses summability by the equivalent finite-tail bound: for every positive $\varepsilon$ some $J$ bounds every finite sum over indices greater than $J$ by $\varepsilon$. See \texttt{verification-crosswalk.md} for the correspondence. The external analytic bound of Section~4 is cited, not introduced as an axiom of Lean. None of the statements claims the unrestricted conjecture. The summable reciprocal result and block refinement methods predate this note; our aim is a reusable verified transfer and the short-divisor application, not a priority claim for every general counting lemma.
+
+\begin{thebibliography}{9}
+\bibitem{erdos} \href{https://www.erdosproblems.com/25}{Erd\H{o}s Problems, Problem 25}. See also \href{https://lefttosolve.com/p/Erdos25.erdos_25}{Left to Solve, Erd\H{o}s 25}.
+\bibitem{chojecki} P. Chojecki, \href{https://www.ulam.ai/research/erdos25.pdf}{Truncated congruence sieves and Erd\H{o}s problem 25}, Theorems 3.1--3.2 (2026).
+\bibitem{compression} Erd\H{o}s Problems research notes, \href{https://erdosproblems.ai/wiki/research/erdos_25/compression_and_blocks}{Compression and blocks}, divisor-refinement estimate (5).
+\bibitem{coherent} Erd\H{o}s Problems research notes, \href{https://erdosproblems.ai/wiki/research/erdos_25/coherent_power_cutoff}{Coherent power cutoff}, Eqs. (1), (7).
+\bibitem{ford} K. Ford, \href{https://doi.org/10.4007/annals.2008.168.367}{The distribution of integers with a divisor in a given interval}, Ann. Math. 168 (2008), 367--433.
+\bibitem{mertens} F. Mertens, \href{https://doi.org/10.1515/crll.1874.78.46}{Ein Beitrag zur analytischen Zahlentheorie}, J. Reine Angew. Math. 78 (1874), 46--62.
+\end{thebibliography}
+\end{document}

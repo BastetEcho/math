@@ -12,6 +12,8 @@ Research on open problems from [Left to Solve](https://lefttosolve.com/) and the
 
 - [Fourier entropy of bounded-read DNF under product measures](notes/fourier-entropy-bounded-read-dnf/), a partial result toward the [Fourier entropy–influence conjecture](https://lefttosolve.com/p/wpc-entropy-influence-conjecture) ([PDF](notes/fourier-entropy-bounded-read-dnf/manuscript.pdf), [LaTeX](notes/fourier-entropy-bounded-read-dnf/manuscript.tex), [BibTeX](notes/fourier-entropy-bounded-read-dnf/citation.bib)). **Status:** [Lean-verified](notes/fourier-entropy-bounded-read-dnf/lean/).
 
+- [Erdős Problem 25](notes/erdos25/): [small divisor gate transfer principles](notes/erdos25/small-divisor-gates/), with Lean-checked reductions at the original activation cutoff ([PDF](notes/erdos25/small-divisor-gates/manuscript.pdf)). The unrestricted problem remains open.
+
 Build the PDF from its source with `latexmk -pdf notes/fourier-entropy-bounded-read-dnf/manuscript.tex`.
 
 ## Personal
