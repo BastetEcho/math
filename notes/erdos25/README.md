@@ -5,3 +5,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Small divisor gates](small-divisor-gates/): checked density-transfer principles, with a paper-level application to coherent short gates.
 
 - [Divergent finite-bank sieves](finite-bank-sieves/): checked finite-bank criterion, sparse divergent example, and strict indispensability of every normalized rule. The exact product density formula is paper-only.
+
+- [Shared-phase confidence certificates](shared-phase-certificates/): Lean-checked finite maximal and all-cutoffs confidence bounds, with paper-level computable-density equivalence and computable phase construction.

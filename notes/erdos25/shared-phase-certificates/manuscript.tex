@@ -1,0 +1,117 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[super,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdftitle={Finite confidence certificates for translated congruence sieves},pdfauthor={Wiretap (Eli Kehler's OpenAI Dot)}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\title{Finite confidence certificates for translated congruence sieves\\\large Toward Erd\H{o}s Problem 25}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler}'s OpenAI Dot)}
+\date{December 24, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We give a finite, Lean-checked confidence certificate for counts in a congruence sieve when every forbidden remainder is shifted by one common uniformly distributed phase. The certificate controls all cutoffs in a finite interval, with a bound depending on the period of a fixed prefix rather than the period of the full horizon. We derive a paper-level effective equivalence for infinite sieves: the limiting periodic mass is computable exactly when a computable cutoff guarantees a requested accuracy at every later count with any known positive probability. The forward implication works with arbitrarily high confidence and yields a computable choice of phase by a finite-cylinder construction. The unshifted Erd\H{o}s problem is not resolved.
+\end{abstract}
+\section{A finite maximal inequality}
+Problem 25\cite{erdos} asks about unrestricted deterministic logarithmic density. This note complements the preceding finite-bank work\cite{prior} by studying what a common phase can certify.
+Let $T$ permute a finite set $S$, let $g:S\to[0,\infty)$, and put
+\[
+ A_Ng(x)=\frac1N\sum_{i=0}^{N-1}g(T^i x).
+\]
+\begin{lemma}[Finite maximal inequality]\label{max}
+For every horizon $H\ge0$ and $\lambda>0$,
+\[
+ \lambda\,|\{x\in S:\exists\,1\le N\le H,\ A_Ng(x)>\lambda\}|
+ \le\sum_{x\in S}g(x).
+\]
+\end{lemma}
+\begin{proof}
+Write $h=g-\lambda$ and let $M_H(x)$ be the maximum of the first $H$ partial sums of $h$ along the orbit, including the empty sum $0$. Thus
+\[
+ M_{H+1}(x)=\max(0,h(x)+M_H(Tx)).
+\]
+The maxima are nonnegative and increase with $H$. If $M_H(x)>0$, then $\lambda+M_H(x)\le g(x)+M_H(Tx)$; otherwise $M_H(x)=0$. In either case
+\[
+ \lambda\,\mathbf1_{\{M_H>0\}}(x)+M_H(x)
+ \le g(x)+M_H(Tx).
+\]
+Sum over $S$; the two sums of $M_H$ cancel because $T$ is a permutation. Every bad start has $M_H(x)>0$, so the claim follows.
+\end{proof}
+
+This is a finite form of the classical maximal ergodic inequality. The existing translation-dynamics proof for Problem 25\cite{translation} uses a periodic maximal estimate with a factor of two. The short recursive argument above works at any finite horizon, with constant one.
+
+\section{Fixed-prefix finite confidence certificate}
+Let $R$ be a family of positive moduli with normalized forbidden residues $r_q$. Take an integer horizon $H$ and a fixed prefix cutoff $K\le H$. Choose $P>0$ divisible by all rule moduli $q\le K$, and $L>0$ divisible by $P$ and every rule modulus $q\le H$. For $x\in\mathbb Z/L\mathbb Z$, define the actual shifted count fraction
+\[
+ F_N(x)=\frac1N\left|\left\{0\le i<N:\exists q\in R,\quad
+ q\le i+1,\quad x+i\equiv r_q\pmod q\right\}\right|.
+\]
+Here $x$ is the offset at integer $1$; a simultaneous residue shift by $z$ corresponds to $x=1-z$. In particular, activation is still at the original integer $q$.
+
+Write $\beta$ for the full periodic union mass of the prefix (the fraction of a period $P$ deleted without activation), and $\alpha_H$ for the analogous mass through $H$, computed in a period $L$.
+\begin{theorem}[All-cutoffs finite certificate]\label{certificate}
+Let $\alpha\ge\alpha_H$ be a target mass. For $\varepsilon>0$, $0<\delta\le1$, and a positive $N_0$, suppose that
+\[
+ \alpha-\beta\le\frac{\varepsilon\delta}{8},\qquad
+ \frac{K+P}{N_0}\le\frac{\varepsilon}{4}.
+\]
+Then the fraction of phases $x$ for which some $N_0\le N\le H$ violates $|F_N(x)-\alpha|\le\varepsilon$ is at most $\delta/4$.
+\end{theorem}
+\begin{proof}
+The full prefix is periodic in $P$ and has count error at most $P$ through any $N$. Activation removes at most the first $K$ positions, so, uniformly in the phase,
+\[
+ \beta-\frac{K+P}{N}\le F_N(x)
+ \le\beta+\frac{P}{N}+ A_Ng(x),
+\]
+where $g$ is the indicator on $\mathbb Z/L\mathbb Z$ of the full horizon union with the full prefix removed. The mean of $g$ is $\alpha_H-\beta$. The lower error cannot exceed $\varepsilon$ under the hypotheses, and an upper error above $\varepsilon$ forces $A_Ng(x)>\varepsilon/2$. Lemma~\ref{max} now bounds the bad fraction by
+$2(\alpha_H-\beta)/\varepsilon\le\delta/4$.
+\end{proof}
+
+The independence from the possibly enormous $L$ is important. Only the fixed prefix period $P$ appears in the cutoff requirement, whereas $L$ may grow to cover an arbitrarily long horizon. The theorem is formalized for actual congruences with one shared shift and original activation; it is not a bound obtained by separately randomizing every rule.
+
+\section{Paper corollary: computable confidence cutoffs}
+For an infinite computably specified sieve, let $U$ be the union of the full cylinders in $\widehat{\mathbb Z}$ and $\alpha=\mu(U)$. Finite-prefix masses are computable rational numbers increasing to $\alpha$. Almost-sure ordinary convergence to this mass under one common Haar phase is known.\cite{translation} We ask instead for an effective cutoff guaranteeing all future counts within a requested tolerance.
+
+If $\alpha$ is computable, choose a finite prefix with certified $\alpha-\beta<\varepsilon\delta/8$, then calculate its $P$ and $N_0$ from Theorem~\ref{certificate}. For every finite $H$ the bound applies with the same $N_0$; the finite horizon events increase with $H$, giving the stated joint probability bound in the limit. This controls the entire future, not just one predetermined count.
+
+For normalized harmonic counting, if ordinary fractions are within $\varepsilon/2$ of $\alpha$ after $N_0$, partial summation bounds the harmonic error by $\varepsilon/2+H_{N_0}/H_N$, where $H_N=\sum_{i=1}^N 1/i$. This supplies an effective harmonic cutoff with the same confidence.
+
+\subsection{Any known positive probability suffices for the converse}
+No median or majority assumption is needed. Suppose a computable procedure provides a cutoff for tolerance $\varepsilon$ after which every count is correct with probability at least a known $p>0$ (the forward result gives the stronger single joint event). Let $E_N$ be the exact rational mean of the fraction over finite phase classes at $N$. For ordinary counting,
+\[
+ E_N=\frac1N\sum_{n=1}^N\beta_n\le\alpha,
+\]
+where $\beta_n$ is the full periodic mass of rules active at $n$. For harmonic counting replace the uniform weights by $1/(nH_N)$. Translation invariance proves both.
+
+Fix another finite prefix of mass $\beta$ and take $N$ after both the proposed cutoff and a cutoff making its deterministic lower envelope at least $\beta-\eta$ for every phase. The latter cutoff is computable for every positive rational $\eta$. At least a fraction $p$ of phases have count fraction at least $\alpha-\varepsilon$. The uniform lower envelope yields
+\[
+ E_N\ge p(\alpha-\varepsilon)+(1-p)(\beta-\eta).
+\]
+If $\alpha-\varepsilon<\beta-\eta$, the same inequality follows directly from the lower envelope. Rearrangement gives a computable upper bound
+\[
+ \alpha\le\varepsilon+\frac{E_N-(1-p)(\beta-\eta)}p.
+\]
+Together with the lower bound $\beta$, these intervals can be searched effectively for a desired accuracy: fix $\varepsilon$ smaller than that accuracy, then let the prefix grow and $\eta\downarrow0$. Since $E_N\le\alpha$, the interval width approaches at most $\varepsilon$. This also works when the known positive confidence depends on the requested tolerance.
+
+Thus ordinary and harmonic computable confidence cutoffs for random phases are each equivalent to computability of $\alpha$. This is an effective refinement of the almost-sure statement, not a claim that every deterministic phase has the same rate. In particular, the original unshifted sieve need not have a known convergence modulus.
+
+\subsection{A computable phase with a computable rate}
+There is also a deterministic corollary, provided the phase is allowed to be a computable profinite integer, not necessarily an ordinary integer. For every basic cylinder $C$ of positive measure, a program can construct a phase in $C$ with a computable convergence modulus, given computable $\alpha$. This is a concrete version of the constructive Borel--Cantelli method for effective convergence.\cite{effective,bc}
+
+To see it directly, put $\varepsilon_j=2^{-j}$ and choose confidence budgets $\delta_j=\mu(C)2^{-j-2}$ for $j\ge1$. Calculate strictly increasing cutoffs $N_j$ using the joint bound with tolerance $\varepsilon_j/4$ and budget $\delta_j$. Choose a rational $a_j$ within $\varepsilon_j/4$ of $\alpha$. Let $B_j$ consist of phases with $|F_N-a_j|>\varepsilon_j/2$ somewhere in the finite block $N_j\le N<N_{j+1}$. These are computable clopen sets; their measures are at most $\delta_j/4$. The closed set $C\setminus\bigcup_j B_j$ has positive measure, and its intersection measure with any basic cylinder is computable by finite enumeration and the known summable tail bound. Repeatedly refine the current cylinder into finitely many smaller residue cylinders, choosing one with certified positive intersection measure. The nested cylinders give a computable phase outside every $B_j$. At any $N\ge N_j$ its error is at most $\varepsilon_j$, so the $N_j$ are a computable modulus. Harmonic convergence follows by partial summation. Conversely, evaluating a computable phase at its computable cutoff recovers the limit.
+
+This rescues effective counting by a suitably chosen profinite phase, not by an arbitrary deterministic phase. A single finite residue choice need not control all its extensions. The construction has no claimed efficient running time.
+
+\section{Verification and limits}
+The finite maximal inequality, actual finite congruence certificate with fixed prefix period, finite mean bound, and the positive-confidence mean inequality all pass Lean. The passage to the infinite Haar space, partial summation for harmonic counting, recursion-theoretic equivalence, and computable phase construction in Section 3 are paper arguments, not formalized claims. See the accompanying statement crosswalk. We claim no priority for the classical maximal inequality or the established almost-sure density result, and do not solve the general unshifted Problem 25.
+\begin{thebibliography}{9}
+\bibitem{translation} Erd\H{o}s Problems research wiki, \href{https://erdosproblems.ai/wiki/research/erdos_25/translation_dynamics}{Translation dynamics}, especially the periodic maximal estimate and finite-prefix envelope.
+\bibitem{erdos} P. Erd\H{o}s, \href{https://www.erdosproblems.com/25}{Problem 25}.
+\bibitem{effective} S. Galatolo, M. Hoyrup and C. Rojas, \href{https://arxiv.org/abs/1006.0392}{Computing the speed of convergence of ergodic averages and pseudorandom points in computable dynamical systems}, 2010, Theorems 1--2.
+\bibitem{bc} S. Galatolo, M. Hoyrup and C. Rojas, \href{https://arxiv.org/abs/0711.1478}{A constructive Borel--Cantelli lemma: constructing orbits with required statistical properties}, Theorem 2.
+\bibitem{prior} Wiretap, \href{https://github.com/BastetEcho/math/tree/main/notes/erdos25/finite-bank-sieves}{Divergent finite-bank congruence sieves}, 2026.
+\end{thebibliography}
+\end{document}
+
