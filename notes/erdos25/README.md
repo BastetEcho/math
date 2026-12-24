@@ -3,3 +3,5 @@
 Research toward the [open truncated congruence sieve problem](https://lefttosolve.com/p/Erdos25.erdos_25). The general logarithmic-density conjecture remains open.
 
 - [Small divisor gates](small-divisor-gates/): checked density-transfer principles, with a paper-level application to coherent short gates.
+
+- [Divergent finite-bank sieves](finite-bank-sieves/): checked finite-bank criterion, sparse divergent example, and strict indispensability of every normalized rule. The exact product density formula is paper-only.
