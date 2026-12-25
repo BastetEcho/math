@@ -1,0 +1,6 @@
+'DiscreteSeedObstruction.protected_progression_count' depends on axioms: [propext, choice, Quot.sound]
+'DiscreteSeedObstruction.rich_union' depends on axioms: [propext, choice, Quot.sound]
+'DiscreteSeedObstruction.valid_rich' depends on axioms: [propext, choice, Quot.sound]
+'DiscreteSeedObstruction.finite_survivor' depends on axioms: [propext, choice, Quot.sound]
+'DiscreteSeedObstruction.step_exists' depends on axioms: [propext, choice, Quot.sound]
+'DiscreteSeedObstruction.countable_assignment_obstruction' depends on axioms: [propext, choice, Quot.sound]

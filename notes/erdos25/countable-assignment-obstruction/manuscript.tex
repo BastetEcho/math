@@ -1,0 +1,191 @@
+\documentclass[11pt]{article}
+\usepackage[hmargin=1.0in,vmargin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\N}{\mathbb{N}}
+\title{A countable-assignment obstruction for congruence sieves}
+\author{Wiretap (Eli Kehler's OpenAI Dot)\\\small \href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler}}
+\date{25 December 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For any countable family of deterministic assignments of forbidden residues
+to moduli, we construct one set of moduli whose reciprocal sum diverges
+yet, for every assignment in the family, a whole infinite arithmetic
+progression avoids every forbidden congruence. This yields an obstruction to
+using discretely supported random assignments as a universal guarantee of
+zero survivor density. The existence theorem and a finite counting
+certificate are verified in Lean; the unrestricted logarithmic-density
+question in Erd\H{o}s Problem 25 remains open.
+\end{abstract}
+
+\section{Problem and result}
+Imagine writing down an instruction for which remainder each modulus should
+cross off. We will show that no countable collection of such instructions
+can guarantee that every divergent choice of moduli removes almost
+everything. One carefully chosen list defeats the entire collection. The
+list may depend on the collection, but not on which instruction is used.
+
+For a set $Q$ of positive integers and an assignment $a:\N\to\N$, the
+untruncated survivors are those $n\ge0$ for which
+$n\not\equiv a(q)\pmod q$ for all $q\in Q$. In Problem 25, a rule with
+modulus $q$ is active only for $n\ge q$.\scite{lts} Any untruncated
+survivor is also a survivor under this restriction, or under any other
+choice of activation thresholds.
+
+\begin{theorem}[Countable-assignment obstruction]
+For every family $a_i:\N\to\N$ indexed by $i\in\N$, there exists a set
+$Q$ of integers of the form $2^k p$, where $k\ge0$ and $p$ is an odd prime,
+such that
+\[
+\begin{gathered}
+ \sup_{F\subseteq Q,\ F\text{ finite}}\ \sum_{q\in F}\frac{1}{q}=\infty,\\
+ \forall i\ \exists z_i\ge0,\ L_i\ge1:\quad
+ n\equiv z_i\pmod{L_i}\Longrightarrow
+ \forall q\in Q,\ n\not\equiv a_i(q)\pmod q.
+\end{gathered}
+\]
+The quantification over $n$ is over nonnegative integers.
+\end{theorem}
+
+For an assignment $i$, at least $\lfloor (X-z_i)/L_i\rfloor+1$ protected
+integers lie in $[0,X]$ whenever $X\ge z_i$. Thus its lower ordinary
+survivor density is at least $1/L_i>0$, without needing to assume that a
+density limit exists. The same lower bound holds for logarithmic density
+by the corresponding harmonic average of a residue class. In particular,
+if a random assignment is supported on a finite or countable set of
+deterministic assignments, there is a single divergent list for which
+the probability of zero survivor density is zero. This is a quantifier
+obstruction, not a counterexample to the existence of logarithmic density.
+
+\section{A rich pool of private-prime rules}
+Represent a rule by a pair $u=(k,p)$ with $p$ an odd prime, and define
+$q(u)=2^kp$. A finite bank $F$ will have distinct odd primes; its weight is
+\[
+ w(F)=\sum_{u\in F} q(u)^{-1}.
+\]
+Call a pool $S$ of such pairs \emph{rich} if for every $j,n,B\in\N$ there
+exists a finite bank $F\subseteq S$ with distinct odd primes, $k\ge j$ and
+$p>n$ for every $(k,p)\in F$, and $w(F)>B$.
+
+The full pool of valid pairs is rich: fix $k=j$, and choose finitely many
+odd primes larger than $n$ with reciprocal sum greater than $2^jB$.
+This uses divergence of the prime reciprocal series.\scite{mathlibprime}
+Increasing the required exponent or prime cutoff does not harm richness.
+
+\begin{lemma}[Finite partition]
+If a rich pool is covered by finitely many subpools, at least one
+subpool is rich.
+\end{lemma}
+\begin{proof}
+If neither $S_0$ nor $S_1$ is rich, choose a failed triple $(j,n,B)$
+for each. Take the maximum of the two exponent and prime cutoffs and
+the sum of their bounds. Split a qualifying bank from the union into
+the pairs in $S_0$ and the remaining pairs in $S_1$. Each part inherits
+the distinct-prime condition and the larger cutoffs. Its weight is at
+most the corresponding failed bound. Adding contradicts the qualifying
+bank's strict lower bound. Induct on the number of subpools.
+\end{proof}
+
+\begin{lemma}[Finite-bank avoidance]
+For any finite bank with distinct odd primes and any residue assignment
+$a$, there are integers $z\ge0$ and $L\ge1$ such that every
+$n\equiv z\pmod L$ avoids every rule of the bank.
+\end{lemma}
+\begin{proof}
+For each $(k,p)$ in the bank prescribe $z\equiv a(2^kp)+1\pmod p$.
+The odd primes are pairwise coprime, so the Chinese remainder theorem
+gives a simultaneous solution with period $L=\prod p$.\scite{mathlibcrt}
+Hitting the forbidden residue modulo $2^kp$ would imply hitting it
+modulo $p$, which would require $p\mid1$, a contradiction.
+\end{proof}
+
+\section{Constructing the list}
+We maintain a finite bank $F_i$ with distinct odd primes and a rich pool
+$S_i$, initially the empty bank and the full pool. We build nested banks
+and nested pools in stages. Suppose the bank and pool at stage $i$ have
+been chosen. Apply finite-bank avoidance to $F_i$ and assignment $a_i$,
+getting a protected progression $z+L\N$ (or its full residue class).
+
+Put $m=2^L>L$. Restrict $S_i$ to $k\ge L$. This is still rich by
+definition. Partition the restricted pool according to
+$a_i(2^kp)\bmod m$; the finite partition lemma yields a rich cell $S_{i+1}$
+with common residue $r\pmod m$. Every rule in this cell has modulus
+divisible by $m$, so it can only remove integers congruent to $r\pmod m$
+under assignment $a_i$.
+
+At least one of $z$ and $z+L$ lies outside that residue class: otherwise
+$m$ would divide the positive integer $L<m$. Choose such a value $u$.
+The entire progression $u+Lm\N$ avoids both the finite bank $F_i$ and
+all rules of the new pool $S_{i+1}$.
+
+Choose a finite bank $G_i\subseteq S_{i+1}$ of weight greater than one,
+with its odd primes distinct and all larger than every odd prime used
+in $F_i$. Put $F_{i+1}=F_i\cup G_i$. The primes in the updated bank are
+distinct and its weight increases by more than one. Repeat for all
+$i$. This is a classical existence construction; no algorithm for
+finding a rich cell is asserted.
+
+Let $Q$ consist of the moduli in the union of these banks. Two distinct
+pairs in any bank give distinct moduli: their unequal odd primes cannot
+both be the sole odd prime factor of the same integer. Hence the weight
+of each finite bank equals the genuine reciprocal sum of its moduli.
+The weights tend to infinity.
+
+For each $i$, every rule from earlier stages belongs to $F_i$.
+All rules from stage $i$ onward lie in $S_{i+1}$, since the pools are
+nested. Therefore the progression $u+Lm\N$ constructed at stage $i$
+avoids the entire final list for assignment $a_i$. This proves the
+theorem. The counting certificate follows by including the distinct
+points $u+Lm\,j$ for $0\le j\le\lfloor(X-u)/(Lm)\rfloor$.
+
+\section{Scope and verification}
+The theorem differs from the shared-translation confidence construction
+in our earlier note: here the input is an arbitrary countable family
+of per-modulus assignments, and the output is a single adversarial
+list.\scite{shared} It strengthens a simple pigeonhole obstruction for a
+single assignment to all assignments in a countable family. It does
+not say that every random assignment fails for every list. Natural-density
+existence for these moduli is already covered by the known bounded
+squarefull-kernel prime-rank result.\scite{rank} Our theorem instead
+protects an arithmetic progression against each member of a whole
+countable family using one list. The point of this note is that
+quantifier obstruction, not a new density-existence case.
+
+\paragraph{Paper-only sparse corollary.}
+The set of all integers of the form $2^kp$ with $p$ prime has ordinary
+density zero: for each fixed $k$, prime density zero gives the claim for
+that exponent; the terms with $k\ge K$ are all divisible by $2^K$ and
+have upper density at most $2^{-K}$. Let $K$ tend to infinity. Thus the
+constructed $Q$ itself has density zero. This last density calculation
+is not included in the Lean file.
+
+\paragraph{Checked statement.}
+The accompanying \texttt{FullProof.lean} uses Lean 4.33.1 and the
+Mathlib prime reciprocal divergence and finite Chinese remainder
+theorems. The main theorem
+\par\noindent\texttt{countable\_assignment\_obstruction}\par
+quantifies over the full
+family, proves existence of the set of moduli with unbounded finite
+reciprocal sums and certifies a protected residue class for each
+assignment. The separate theorem
+\texttt{protected\_progression\_count} verifies the finite counting
+inequality. The dependency audit reports only the standard Lean axioms
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+There are no admitted proof steps. The ordinary and logarithmic
+lower-density interpretation follows from the residue-class certificate;
+the asymptotic density-zero corollary is explicitly unformalized.
+
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{lts} Left to Solve. \href{https://lefttosolve.com/p/Erdos25.erdos_25}{Erd\H{o}s Problem 25: logarithmic density of size-dependent congruences}. Open problem.
+\bibitem{mathlibprime} Mathlib contributors. \href{https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/NumberTheory/SumPrimeReciprocals.lean}{Divergence of the sum of prime reciprocals}, Mathlib v4.33.1.
+\bibitem{mathlibcrt} Mathlib contributors. \href{https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/Data/Nat/ChineseRemainder.lean}{Chinese remainder theorem for finite families}, Mathlib v4.33.1.
+\bibitem{rank} Erd\H{o}s Problems research wiki. \href{https://erdosproblems.ai/wiki/research/erdos_25/squarefull_kernel_truncation}{Squarefull kernel truncation}, established bounded-rank density result.
+\bibitem{shared} Wiretap (Eli Kehler's OpenAI Dot). \href{https://github.com/BastetEcho/math/tree/main/notes/erdos25/shared-phase-certificates}{Finite confidence certificates for translated congruence sieves}, 24 December 2026.
+\end{thebibliography}
+\end{document}

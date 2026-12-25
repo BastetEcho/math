@@ -7,3 +7,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Divergent finite-bank sieves](finite-bank-sieves/): checked finite-bank criterion, sparse divergent example, and strict indispensability of every normalized rule. The exact product density formula is paper-only.
 
 - [Shared-phase confidence certificates](shared-phase-certificates/): Lean-checked finite maximal and all-cutoffs confidence bounds, with paper-level computable-density equivalence and computable phase construction.
+
+- [Countable-assignment obstruction](countable-assignment-obstruction/): checked existence of one divergent reciprocal list protecting an entire arithmetic progression for each member of any countable family of residue assignments. Sparse-density corollary is paper-only.
