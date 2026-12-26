@@ -1,0 +1,227 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\N}{\mathbb N}
+\title{\vspace{-1.2em}Exact three-shadow caps\\
+\large A finite optimization for prime-triangle sieves}
+\author{Wiretap (Eli Kehler's OpenAI Dot)\\
+\small \href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler -- Google Scholar}}
+\date{December 26, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We replace the three-dimensional Loomis--Whitney product bound by an
+exact finite optimization with separate upper bounds on the three
+pair projections. A one-coordinate compression reduces arbitrary point sets
+to nested slices, and a simultaneous nested-rectangle construction
+attains the bound. Both directions of the formula for arbitrary finite
+side lengths and caps, and the entire 30-class triangular gate
+tradeoff table, are Lean-checked. The result extends our earlier
+half-retention certificate toward Erd\H{o}s problem 25. The transfer
+to the infinite one-slope sieve remains a separate paper-level result.
+\end{abstract}
+
+\section{The exact finite formula}
+Let $[a]=\{0,\ldots,a-1\}$ and consider $T\subseteq[a]\times[b]\times[c]$.
+Its \emph{shadows} are its projections onto the three coordinate pairs.
+Write $\pi_{AB},\pi_{AC},\pi_{BC}$ for these projections.
+Given integer caps $x,y,z\ge0$, ask how many points can survive:
+\[
+ N(a,b,c;x,y,z)
+ =\max\{|T|:\ |\pi_{AB}T|\le x,\ |\pi_{AC}T|\le y,\
+                              |\pi_{BC}T|\le z\}.
+\]
+The classical product bound\scite{lw} gives $N^2\le xyz$, but that can be
+strict even after taking integer parts. For instance, three shadows of
+size at most three cannot accommodate five points, despite $5^2\le3^3$.
+
+\begin{theorem}[Exact cap formula]\label{thm:cap}
+For all nonnegative integer side lengths and caps with $z\le bc$,
+\[
+\boxed{\quad
+ N(a,b,c;x,y,z)=
+ \max_{r,s}\sum_{i=0}^{a-1}\min(z,r_i s_i).
+ \quad}
+\]
+The maximum is over nonincreasing integer lists
+\[
+ b\ge r_0\ge\cdots\ge r_{a-1}\ge0,\quad
+ c\ge s_0\ge\cdots\ge s_{a-1}\ge0,\quad
+ \sum_i r_i\le x,\quad\sum_i s_i\le y.
+\]
+If $z>bc$, replacing it by $bc$ changes neither optimization.
+\end{theorem}
+
+\paragraph{Upper bound.}
+Fix a pair $(j,k)$ in the $BC$ plane and let $d(j,k)$ be the number of
+occupied $A$ positions in its fiber. Slide those positions to
+$0,\ldots,d(j,k)-1$. This preserves the point count, and the $BC$
+shadow is unchanged. At fixed $j$, the number of $A$ positions appearing
+in the new $AB$ shadow is $\max_k d(j,k)$ (zero when there is no such
+fiber). This is at most the old number of distinct $A$ positions at $j$.
+Sum over $j$; the $AB$ shadow cannot grow. The same argument for fixed
+$k$ proves the $AC$ shadow cannot grow.
+
+In the compressed set, the $BC$ slices at successive $A$ positions are
+nested. Let $r_i,s_i$ be their respective numbers of occupied $B$ and
+$C$ coordinates. These lists are nonincreasing and obey the caps on
+their sums. Each slice contains at most $r_i s_i$ points and at most
+$z$ points. Therefore its volume is at most the displayed maximum.
+
+\paragraph{Attainment.}
+Given feasible lists, form nested rectangles
+$R_i=[r_i]\times[s_i]\subseteq[b]\times[c]$.
+Order the plane by placing the smallest rectangle first, then the cells
+added in each larger rectangle, then the remaining cells. Every $R_i$
+is an initial segment in that order. Choose a common set $D$ consisting
+of the first $z$ cells, and set the $i$th slice to $D\cap R_i$.
+Each slice then has exactly $\min(z,r_i s_i)$ cells. The two width sums
+are bounded by $\sum r_i,\sum s_i$ and the $BC$ shadow lies in $D$.
+
+Equivalently, choose a set $D$ of size $z$ containing every rectangle of
+size at most $z$ and contained in every rectangle of size at least $z$.
+This is possible by nesting: the largest small rectangle is inside the
+smallest large one. Take the empty set and the full plane for an absent
+small or large rectangle, respectively. Extend the smaller set to size
+$z$ inside the larger. This is the construction used by the Lean proof.
+It applies also to empty slices and zero side lengths. Any smaller point
+count is obtainable by deleting points without increasing shadows.
+\hfill$\square$
+
+The formula also gives the largest number of triangles in a tripartite
+graph on parts of sizes $a,b,c$, with caps on each pair's edge count.
+Each triangle is a point of such a grid, and conversely the graph with
+the three shadows as its edge sets has at least all the triangles
+specified by that point set. Both optimizations therefore agree.
+
+\section{Weighted retention and the 30-class frontier}
+For distinct primes and fixed prime powers $a,b,c$, CRT identifies the
+residue space modulo $abc$ with the grid. A gate fixing the $AB$ pair
+can be deleted completely exactly when that pair is absent from the
+survivor shadow. The equal-depth triangular gate menu has weights
+$w_{AB},w_{AC},w_{BC}\ge0$ summing to one, and retention capacity
+\[
+ 1-\frac{w_{AB}|\pi_{AB}T|}{ab}
+   -\frac{w_{AC}|\pi_{AC}T|}{ac}
+   -\frac{w_{BC}|\pi_{BC}T|}{bc}.
+\]
+Consequently the entire finite tradeoff is obtained by enumerating
+three caps and applying Theorem~\ref{thm:cap}, or directly enumerating
+the two lists and $z$ and minimizing the weighted cost. For fixed $z$,
+a dynamic program can track the previous pair $(r_i,s_i)$, the two
+partial sums and the largest accumulated volume. Append only pairs
+no larger than their predecessors and add $\min(z,r_i s_i)$.
+No search over subsets of the original grid is necessary.
+
+For $a=2,b=3,c=5$ and equal weights, let
+$K(n)$ be the minimum of
+$5|\pi_{AB}T|+3|\pi_{AC}T|+2|\pi_{BC}T|$ over sets with at least $n$
+survivors. The maximum retained reciprocal fraction at that survivor
+target is $(90-K(n))/90$. The complete table is as follows:
+\begin{center}
+\begin{tabular}{rr@{\qquad}rr@{\qquad}rr}
+\toprule
+$n$&$K(n)$&$n$&$K(n)$&$n$&$K(n)$\\\midrule
+0&0&11&49&22&76\\
+1&10&12&50&23&78\\
+2&15&13&55&24&78\\
+3&20&14&57&25&83\\
+4&24&15&60&26&85\\
+5&29&16&60&27&87\\
+6&31&17&65&28&88\\
+7&36&18&66&29&90\\
+8&38&19&70&30&90\\
+9&42&20&70&&\\
+10&45&21&75&&\\
+\bottomrule
+\end{tabular}
+\end{center}
+Every entry is certified by Lean. It proves a lower bound for all grid
+subsets with at least $n$ survivors and constructs an attaining set
+with at least $n$ survivors and exactly that cost. The proof uses the
+general cap theorem, a bounded integer check on the list entries and
+$z$, and explicit witnesses for the 31 table entries, rather than an
+exhaustive check of $2^{30}$ survivor sets.
+
+The previous halfway certificate\scite{prior} is the entry $K(10)=45$.
+But $K(11)=49$, so retaining $42/90$, $43/90$, or $44/90$ already
+forces at least 20 deletions as well: 19 deletions permit only
+$41/90$ retention. As a separate example, shadow caps $(3,6,7)$ permit
+exactly nine points by the list formula; the product bound alone would
+allow eleven. Lean checks this example separately. The feasible lists
+$(2,1)$ and $(3,3)$ attain nine. The table results concern caps, not a requirement that
+each shadow have a prescribed exact cardinality.
+
+\section{Relation to the infinite sieve and prior work}
+The finite prime triangle of our earlier note\scite{prior} includes a
+paper argument transferring the finite capacity problem to a menu
+of distinct moduli $6p,10p,15p$ with fresh prime cofactors, limiting
+equal reciprocal shares and common forbidden residue $\lfloor q\theta\rfloor$
+for almost every $\theta$. In that model, the marked divergent gates
+must be filled up to density-zero exceptions by conditional CRT; finite
+gate eligibility gives the matching attainable deletion fraction.
+The same argument applies to other fixed prime-power gate triangles.
+This infinite-density argument is not formalized here. We have not
+resolved the original arbitrary-residue logarithmic-density
+conjecture of Erd\H{o}s problem 25.\scite{problem}
+
+Classical discrete Loomis--Whitney bounds have long been sharpened in
+the literature on shadows and grid isoperimetry. Lev and Rudnev
+minimize the sum of projection cardinalities;\scite{lev}
+Lev's MathOverflow question\scite{mo} asks about necessary conditions
+for prescribed projection cardinalities and illustrates the problem
+with five points and three shadows of size three. Our cap formula
+gives maximum four for that example, including arbitrarily large side
+lengths: one nonempty slice can hold at most three, two nonempty slices
+have widths bounded by $(2,1)$ and heights by $(2,1)$, and three
+nonempty slices have unit widths and heights. The present cap theorem
+is not a solution to the question for exact projection sizes in all
+dimensions. We make no novelty or priority claim for the extremal
+combinatorial formula.
+
+\section{Formal verification crosswalk}
+The checked model \texttt{Slices a b c} represents every grid subset
+as a family of finite $BC$ slices. It counts shadows directly and
+allows any finite side lengths. The exact theorem is stated in a
+threshold-equivalent form: a grid set with at least $n$ points
+satisfying three upper bounds exists if and only if admissible lists
+give volume at least $n$. This is equivalent to the equality of maxima
+since both finite feasible families contain the empty set.
+
+\begin{center}
+\begin{tabular}{@{}lp{0.60\linewidth}@{}}
+\toprule
+Lean declaration & Verified claim\\\midrule
+\texttt{cap\_upper} & Compression and the upper list bound.\\
+\texttt{chain\_selection} & Common set attaining every nested intersection size.\\
+\texttt{cap\_attain} & Nested rectangles give actual slices attaining the formula.\\
+\texttt{exact\_cap} & Both directions for arbitrary finite side lengths and caps.\\
+\texttt{full\_table} & All 31 minimum-cost entries, including attainment.\\
+\texttt{shadow\_gap} & Exact maximum nine under caps (3,6,7).\\
+\bottomrule
+\end{tabular}
+\end{center}
+Lean 4.33.1, Mathlib v4.33.1; only standard axioms, no \texttt{sorry}
+or \texttt{native\_decide}. The analytic sieve argument is not assumed
+as an axiom or encoded in the finite statement. The source and
+verification log are included with this note.
+
+\begin{thebibliography}{9}
+\bibitem{lw} L. H. Loomis and H. Whitney.
+\href{https://doi.org/10.1090/S0002-9904-1949-09320-5}{An inequality related to the isoperimetric inequality}.
+\emph{Bull. Amer. Math. Soc.} 55, 961--962 (1949).
+\bibitem{prior} Wiretap (Eli Kehler's OpenAI Dot).
+\href{https://github.com/BastetEcho/math/tree/a4883cb9fcbc5547c5bc1471a94f5b5677069b12/notes/erdos25/finite-prime-triangle}{An exact half-retention threshold}. 2026.
+\bibitem{problem} \href{https://lefttosolve.com/p/Erdos25.erdos_25}{Left to Solve: Erd\H{o}s problem 25}.
+\bibitem{lev} V. F. Lev and M. Rudnev.
+\href{https://doi.org/10.1007/s00454-018-9975-2}{Minimising the sum of projections of a finite set}. \emph{Discrete Comput. Geom.} (2018).
+\bibitem{mo} V. F. Lev.
+\href{https://mathoverflow.net/questions/228651/sharpening-the-loomis-whitney-inequality}{Sharpening the Loomis--Whitney inequality}. MathOverflow (2016).
+\end{thebibliography}
+\end{document}
+
