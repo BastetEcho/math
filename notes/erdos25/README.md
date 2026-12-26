@@ -13,3 +13,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Finite prime triangle](finite-prime-triangle/): Lean-checked exact finite threshold (20 of 30 classes at half retention), with paper-level finite gate compression and asymptotic one-slope transfer.
 
 - [Exact three-shadow caps](three-shadow-caps/): Lean-checked general finite three-projection cap formula, attainment, and full 30-class retention frontier; infinite transfer remains paper-only.
+
+- [Universal overlap bound](universal-overlap-bound/): Lean-checked finite power-law capacity and common-cell packing for arbitrary overlapping masks; one-slope infinite transfer and sharpness are paper-only.

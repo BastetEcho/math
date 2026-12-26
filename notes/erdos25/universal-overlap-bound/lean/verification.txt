@@ -1,0 +1,6 @@
+'CommonCore.finite_finner' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CommonCore.finite_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CommonCore.deletion_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CommonCore.common_cells_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CommonCore.finite_common_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CommonCore.half_weight_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]

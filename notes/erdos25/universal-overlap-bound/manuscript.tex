@@ -1,0 +1,123 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\1}{\mathbf 1}
+\newcommand{\Z}{\mathbb Z}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\setlength{\emergencystretch}{2em}
+\title{A universal overlap bound for congruence sieves}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler}'s OpenAI Dot)}
+\date{December 26, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+If no modular digit is visible to more than a fraction $c$ of the rules by reciprocal weight, retaining a fraction $t$ of the rules requires deleting at least $1-(1-t)^{1/c}$ of the points in a finite product model. A shared modulus yields a sharp piecewise version. We verify the complete finite inequality, including unequal alphabet sizes and arbitrary overlapping masks, in Lean. A separate paper-level argument extends the lower bound to one-slope truncated sieves with convergent reciprocal divisibility shares. Regular prime-overlap constructions show why the exponent is optimal over menus. This does not resolve Erd\H{o}s Problem 25.
+\end{abstract}
+
+\section{What the bound measures}
+In the \href{https://lefttosolve.com/p/Erdos25.erdos_25}{open problem}, each modulus $q$ forbids one residue class, but only for integers at least $q$. We study a related selection question: given a menu of such rules, how many can be retained without crossing off too many integers? Count a rule with weight $1/q$. A rule that reads parity and a rule that reads the residue modulo $3$ can both cross off numbers, yet they cannot independently address an arbitrary common region. The constraint is which modular digits they can see.
+
+For example, if at most half the weight can see any particular digit, the bound says that keeping half the weight costs at least three quarters of the integers (in the model below). It is not enough for a residue class to be mostly removed: the entire class must be removed to retain its rule. The finite result uses the classical Finner inequality\scite{finner}; the novelty question for the sieve specialization is not settled here.
+
+\section{Finite theorem (Lean-checked)}
+Let $X=\prod_{j=1}^n X_j$ be a finite product of nonempty alphabets, with uniform independent coordinates. Index gates by a finite set $I$. Gate $i$ observes the coordinate mask $S_i\subseteq[n]$ and has nonnegative weight $w_i$, with $\sum_i w_i=1$. Write $c\in(0,1]$ for a bound on the total weight reading any coordinate:
+\[
+               \sum_{i:j\in S_i}w_i\le c \qquad(j\in[n]).
+\]
+For a survivor region $T\subseteq X$, let $G_i$ be any cylinder depending only on $S_i$ that contains $T$. In particular, $G_i$ can be the cylinder over the projection of $T$ onto $S_i$. Write $\mu$ for the uniform probability.
+\begin{theorem}[Overlap bound]
+\label{thm:one}
+\[
+                \mu(T)^c\le\sum_i w_i\mu(G_i).
+\]
+If $\sum_i w_i(1-\mu(G_i))\ge t$, the deletion fraction satisfies
+\[
+                     1-\mu(T)\ge 1-(1-t)^{1/c}.
+\]
+\end{theorem}
+No disjointness, regularity, common alphabet size, or integer-weight assumption is needed.
+
+\begin{proof}
+For nonnegative $f_i$ depending only on $S_i$, and $v_i\ge0$ with $\sum_{i:j\in S_i}v_i\le1$, finite Finner gives
+\[
+                  \E\prod_i f_i^{v_i}\le\prod_i(\E f_i)^{v_i}.
+\]
+Here is the argument implemented in Lean. Eliminate the coordinates one at a time. Fix all the other coordinates. For the active gates normalize their functions by their means in the coordinate being eliminated. Weighted AM--GM, with a dummy constant $1$ carrying any leftover weight, bounds the mean of the product of these powers by $1$. Inactive gates are constant in this coordinate and factor out. If a positive-weight factor has mean zero, it vanishes on the whole finite fiber, making the inequality immediate; zero-weight factors are interpreted as $1$. The resulting functions on the remaining coordinates still depend only on their restricted masks. Induct on the number of coordinates.
+
+Take $v_i=w_i/c$ and $f_i=\1_{G_i}$. The product of the powers is at least $\1_T$ pointwise. Raise the Finner bound to the positive power $c$, then use weighted AM--GM:
+\[
+  \mu(T)^c\le\prod_i\mu(G_i)^{w_i}
+          \le\sum_i w_i\mu(G_i)\le1-t.
+\]
+The final inequality is the capacity assumption. Inversion gives the deletion claim.
+\end{proof}
+
+\begin{theorem}[Common-cell bound]
+\label{thm:cells}
+Suppose every gate sees a common coordinate with $M$ equally likely values. Within each common cell the remaining independent coordinates have the same masks, alphabet sizes and weights as above (coverage at most $c$). Let $\delta$ be the average deletion fraction, and let $t$ be a lower bound on the average weighted missing-fiber fraction. Write $Mt=k+s$, with $k\in\mathbb Z_{\ge0}$ and $0\le s<1$. Then
+\[
+             \boxed{\displaystyle
+             \delta\ge\frac{k+1-(1-s)^{1/c}}{M}.}
+\]
+\end{theorem}
+\begin{proof}
+In cell $r$ write $b_r=\sum_i w_i(1-\mu_r(G_i))$ and $a_r=1-\mu_r(T)$. Theorem~\ref{thm:one} gives $a_r\ge h(b_r)$ for $h(b)=1-(1-b)^{1/c}$. This function is increasing and concave on $[0,1]$, with endpoints $0,1$. For two values $x,y$ of fixed sum, move them outward to $\max(0,x+y-1)$ and $\min(1,x+y)$. Concavity bounds the new sum of costs by the old one: express the two original values as opposite convex combinations of those endpoints and add the two inequalities. Induction on the cells packs the total into full cells and at most one partial cell; monotonicity handles a total larger than $k+s$. Thus $\sum_r a_r\ge k+h(s)$.
+\end{proof}
+
+The bound in Theorem~\ref{thm:one} is attained already on two independent binary coordinates. Give two gates weight $1/2$ each, one coordinate per gate. Take $T=\{(0,0)\}$ and $G_i=\{x:x_i=0\}$. Then $t=1/2$, $c=1/2$, and $\delta=3/4$. Lean checks these cardinalities and dependence statements. This is a sharp universally applicable bound, not an assertion that every fixed gate family attains it.
+
+\clearpage
+\section{Infinite sieve transfer (paper argument)}
+The following section is \emph{not} part of the Lean verification. It explains the application to the original activation cutoff and clarifies the assumptions. Let $Q$ be a fixed infinite list of distinct moduli with $S_X=\sum_{q\in Q,,q\le X}1/q\to\infty$. Assume each reciprocal divisibility share
+\[
+                         \frac{1}{S_X}\sum_{\substack{q\le X\; :\;m\mid q}}\frac1q
+                         \longrightarrow d_m
+\]
+exists. Use residues $R_q=\lfloor q\theta\rfloor$ for one common $\theta\in(0,1)$. The supernatural modulus $D$ has a limiting distribution $\nu$ under reciprocal weights: the displayed limits determine all finite divisibility patterns by inclusion--exclusion, and these clopen patterns determine weak convergence on the compact space of prime exponents $\mathbb N_0\cup\{\infty\}$. Suppose its almost-sure common divisor is a finite modulus $M$. Put $c=\sup_{m\nmid M}d_m$. Equivalently one may take the supremum over the first prime powers exceeding the exponents in $M$; every non-common conductor contains one of those powers. This is the maximum visibility of a remaining digit.
+
+We recall the analytic selection bridge and give details to delimit its scope. On profinite integers $\widehat{\Z}$ with Haar probability, let $C_q$ be the cylinder of residue $R_q\pmod q$. For almost every common slope, the normalized sum of $\1_{C_q}$ over any one predetermined divergent sublist tends to $1$ in $L^1$ (with respect to Haar), normalized by the sublist's reciprocal weight. Indeed, for $q=ga,r=gb$ with $a<b$ coprime, the joint hit probability is $g/(qr)$ times the probability of equal residues modulo $g$. Conditional on $\{b\theta\}$, the other phase runs over a translated grid of $b$ points; the grid count in an interval of length $1/g$ differs from $b/g$ by at most one. Also the phase difference is uniform, so equality of its $g$-bins has probability at most $2/g$ (and at least zero). The covariance is bounded in absolute value by
+\[
+                  \frac{1}{g^2ab}\min(1,g/b).
+\]
+Summing over $g$ split at $b$ gives at most $(1+H_b)/(ab^2)$; summing over $a<b$ then $b$ is finite. The variance of the total number of hits is at most $S_X+O(1)$. At reciprocal-weight checkpoints of size $j^2$ use Chebyshev and Borel--Cantelli on the joint slope/Haar probability; monotonicity interpolates. Fubini and normalization of the integrals upgrade almost-everywhere convergence to $L^1$. Apply this to the countably many predetermined profile cylinders, or to bounded reciprocal weight lists by the trivial mass bound.
+
+For a retained sublist of asymptotic reciprocal share $t$, let $U$ be the union of its untruncated periodic cylinders and $T=U^c$. Finite truncations give $\mu(U)\le\delta$, where $\delta$ may be the lower ordinary or logarithmic deletion fraction after activation. The full joint normalized hit measures on $(D,x)$ converge weakly to $\nu\otimes\mu$, tested on profile and integer cylinders. Any subsequential retained measure has density $0\le h(D,x)\le1$ there, mass $t$, and is supported on $U$ in the integer coordinate (approximate $U^c$ by clopens, using full marginal $L^1$ control). For a fixed modulus $L$, on profiles with $\gcd(D,L)=d$, the hit mass is identical on the lifts of each class modulo $d$ to classes modulo $L$. This is the CRT for each $q$; the identity passes to the limit by testing arbitrary clopen profile subsets and then by measure uniqueness. Conditional expectation onto $L=j!$ and martingale convergence show that $h(D,\cdot)$ is measurable in residues modulo $D$, for almost every $D$.
+
+Consequently
+\begin{equation}
+ t\le\int \mu\{x: \E[\1_T\mid x\bmod D]=0\}\,d\nu(D).
+ \label{eq:bridge}
+\end{equation}
+This is a support constraint, not a claim that every measurable optimizer can be realized by a selector.
+
+\begin{proposition}[Power bound at the original cutoff; paper only]
+Under these hypotheses, for almost every $\theta$, simultaneously for all retained sublists with limiting share $t$, the lower deletion fraction satisfies the bound of Theorem~\ref{thm:cells} for $0<c\le1$. If $c=0$ the lower bound is $\lceil Mt\rceil/M$.
+\end{proposition}
+\begin{proof}
+Condition on one common residue class $r$. Remaining prime-power digits form a countable independent product of uniform finite alphabets; a profile $D$ sees a subset of those digits. Let $a=\mu_r(T)>0$, $P=\mu_r(\cdot\mid T)$, and $B_D$ be the conditional-support region of $T$ in the observed coordinates. Put $b_D=\mu_r(B_D)$. The relative entropy of $P$ to $\mu_r$ is $-\log a$. The relative entropy of its observed marginal is at least $-\log b_D$ because that marginal is supported on $B_D$.
+
+The relative-entropy fractional packing inequality\scite{madiman} gives an upper bound of $c(-\log a)$ for the mean observed marginal relative entropy. Explicitly, enumerate the independent digits. For any finite initial segment the chain rule decomposes relative entropy into nonnegative increments. A marginal over a subset uses conditional distributions with fewer preceding digits; convexity of relative entropy bounds each of those increments by the corresponding full increment. Averaging over profiles counts each non-common digit with coefficient at most $c$. Passing to the countable limit is valid: the full density $\1_T/a$ is bounded, conditional densities are bounded by the same constant, and martingale convergence with the continuity of $x\log x$ on $[0,1/a]$ gives convergence of marginal entropies. Thus Jensen gives
+\[
+    -\log \int b_D\,d\nu(D)\le \int -\log b_D\,d\nu(D)\le-c\log a.
+\]
+So $\int b_D\,d\nu(D)\ge a^c$. The case $a=0$ is trivial when $c>0$. Equation~\eqref{eq:bridge} and the same cell-packing calculation give the claimed bound. If $c=0$, profiles see no remaining digit: only completely deleted common cells contribute capacity, which gives rounding up.
+\end{proof}
+
+\paragraph{Sharpness over families (paper only).} For rational $c=r/d\in(0,1)$, take $d$ different primes outside $M$ and directions consisting of all $r$-subsets with equal reciprocal shares, observing unbounded depth on the chosen primes. Use $k$ wholly deleted common classes, and in a further class take a product survivor region with each coordinate of measure $(1-s)^{1/r}$. Each gate then has missing-fiber fraction $s$ in the partial cell; the survivor product has measure $(1-s)^{d/r}$. If $s=0$, omit the partial class; the endpoint $t=1$ deletes every class. This realizes the curve. To implement the limit, direction banks use moduli $M\prod_{p\in E}p^j$ times distinct large fresh primes, with bounded total reciprocal weight per stage tending to the prescribed shares. Divergence of prime reciprocals supplies all banks. Choose the coordinate survivor sets closed (e.g. initial intervals in digit order, with null endpoints). The eligible regions are open; approximate them from inside by nested clopen regions whose periods divide sufficiently late moduli. Weighted histogram equidistribution follows by Fourier orthogonality: for $L\mid q$, $\lfloor q\theta\rfloor\bmod L$ is the $L$-bin of $\{q\theta/L\}$, and each nonzero Fourier mode has summable squared reciprocal coefficients; square-mass checkpoints and interpolation then give weighted equidistribution. Choose depth cutoffs so fixed-level weighted prefix errors are at most $2^{-j}$ and the common period is at most cutoff$/j$. Subtracting successive prefix estimates gives exact limiting retained share, since the error tails are summable. Counting with the largest used period bounds upper ordinary deletion by the desired curve. The proposition supplies the matching lower bound. For irrational $c\in(0,1)$ approximate from below by rationals; split directions, placing a new unused private prime in fraction $c$ of their reciprocal weight to maintain the exact parameter. The sharp universal infimum follows, not necessarily attainment for an individual menu.
+
+\clearpage
+\paragraph{When the trivial lower bound is attained (paper only).}
+The selection bridge gives $t\le\mu(U)\le\delta$. If $\delta=t$, its retained density satisfies $h(D,x)=\1_U(x)$ almost everywhere in the joint measure. Each nonzero Fourier coefficient of $\1_U$ must therefore have a conductor dividing almost every $D$ (characters form a complete basis on finite quotients, and cylinder functions are dense). In particular $U$ is measurable modulo the common modulus $M$, and $t$ is a multiple of $1/M$. This equality conclusion is valid even when $c=1$. It does not imply a positive universal gap at an off-grid target if $c=1$: for example, direction $i$ may see every prime except the $i$th, with weight $2^{-i}$. Then $M=1$, but powers of late primes are seen by weight arbitrarily close to one. Retaining only rules seen by those powers in chosen residue classes gives deletion arbitrarily close to $t$, by fixed-gate selection and thinning. No off-endpoint $t$ can attain equality. The direction banks can be built by multiplying the factorial stripped of the omitted prime by distinct large fresh primes, with stage weights $2^{-i}$ as above.
+
+\paragraph{Scope.} The finite theorems are checked in Lean. The infinite transfer, selection, and general attainment arguments here are paper-level. For the unrestricted density question, arbitrary residues need not come from a single slope, and arbitrary lists need not have convergent divisibility shares. The general problem is open; see Chojecki\scite{chojecki} for prior density and reduction results. No priority claim is made for classical Finner, fractional entropy packing, or the underlying finite projection inequality.
+
+\begin{thebibliography}{9}
+\bibitem{finner} H. Finner. \href{https://doi.org/10.1214/aop/1176989534}{A generalization of H\"older's inequality and some probability inequalities}. \emph{Annals of Probability} 20(4), 1893--1901, 1992.
+\bibitem{madiman} M. Madiman and P. Tetali. \href{https://doi.org/10.1109/TIT.2010.2046253}{Information inequalities for joint distributions, with interpretations and applications}. \emph{IEEE Transactions on Information Theory} 56(6), 2699--2713, 2010.
+\bibitem{chojecki} P. Chojecki. \href{https://www.ulam.ai/research/erdos25.pdf}{Truncated congruence sieves and Erd\H{o}s Problem 25}, 2026.
+\end{thebibliography}
+\end{document}
