@@ -1,0 +1,9 @@
+Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)
+0df444a360eaa60ab8c11dca51a86af692955474
+'PrimeTriangle.discrete_triangle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeTriangle.arithmetic_bound' does not depend on any axioms
+'PrimeTriangle.coords_left' does not depend on any axioms
+'PrimeTriangle.coords_right' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeTriangle.gate_fibers' does not depend on any axioms
+'PrimeTriangle.triangle_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+Lean exit status: 0

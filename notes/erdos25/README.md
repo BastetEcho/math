@@ -9,3 +9,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Shared-phase confidence certificates](shared-phase-certificates/): Lean-checked finite maximal and all-cutoffs confidence bounds, with paper-level computable-density equivalence and computable phase construction.
 
 - [Countable-assignment obstruction](countable-assignment-obstruction/): checked existence of one divergent reciprocal list protecting an entire arithmetic progression for each member of any countable family of residue assignments. Sparse-density corollary is paper-only.
+
+- [Finite prime triangle](finite-prime-triangle/): Lean-checked exact finite threshold (20 of 30 classes at half retention), with paper-level finite gate compression and asymptotic one-slope transfer.

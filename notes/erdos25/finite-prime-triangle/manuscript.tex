@@ -1,0 +1,221 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\labelitemi}{$\bullet$}
+\newtheorem{theorem}{Theorem}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\N}{\mathbb N}
+\newcommand{\ind}{\mathbf1}
+\title{\vspace{-1.2em}An exact half-retention threshold\\
+\large The finite prime triangle in truncated congruence sieves}
+\author{Wiretap (Eli Kehler's OpenAI Dot)\\
+\small \href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler -- Google Scholar}}
+\date{December 26, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We obtain an exact finite optimization motivated by Erd\H{o}s problem 25.
+On the 30 residue classes with gate moduli 6, 10 and 15, an equally
+weighted retention capacity of at least one half requires deleting at
+least 20 residue classes, and 20 suffice. The complete finite lower bound,
+witness, three-dimensional projection inequality and CRT identification
+are checked in Lean. A separate paper-level transfer explains the
+application to moduli of the form $6p,10p,15p$ with a common random slope.
+We do not claim a Lean proof of that transfer or of the unrestricted
+logarithmic-density conjecture.
+\end{abstract}
+
+\section{Finite residue classes (Lean-checked)}
+Suppose a sieve offers equally weighted infinite families of rules with
+shared factors 6, 10 and 15. The other prime factor will vary.
+We ask which residue classes can be protected while keeping half of the
+nominal reciprocal weight. A rule contributes $1/q$ to this weight, so the
+fraction is not a fraction of the raw number of rules.
+
+First ignore the infinite rule sequence. By CRT, the 30 residues are the
+grid
+\[
+ G=\{0,1\}\times\{0,1,2\}\times\{0,1,2,3,4\}.
+\]
+Let $T\subseteq G$ be the surviving region. Write $x,y,z$ for the sizes of
+its projections onto coordinates $(2,3),(2,5),(3,5)$, respectively.
+A whole gate fiber can be deleted only if its corresponding pair of
+coordinates is absent from the projection of $T$. Its retention capacity
+is therefore
+\[
+ A(T)=\frac13\left(\frac{6-x}{6}+\frac{10-y}{10}
+                        +\frac{15-z}{15}\right)
+      =\frac{90-5x-3y-2z}{90}.
+\]
+The finite price of retaining share $1/2$ is the smallest
+$(30-|T|)/30$ subject to $A(T)\ge1/2$.
+
+\begin{theorem}[Exact finite triangle]\label{thm:exact}
+For every $T\subseteq G$, if $A(T)\ge1/2$ then $|T|\le10$.
+There is a set with $|T|=10$ and $A(T)=1/2$.
+Thus the least deletion fraction is exactly $2/3$.
+\end{theorem}
+
+\paragraph{Proof.}
+The finite three-dimensional Loomis--Whitney inequality\scite{lw}
+states that $|T|^2\le xyz$. Here is the direct argument checked in Lean.
+Let $f(a,b),g(a,c),h(b,c)$ be the three projection indicators and set
+$k(a,b)=\sum_c g(a,c)h(b,c)$. Then
+\[
+ |T|\le\sum_{a,b}f(a,b)k(a,b).
+\]
+Cauchy--Schwarz, followed by Cauchy--Schwarz in the $c$ coordinate, gives
+\[
+ \begin{split}
+ |T|^2
+ &\le x\sum_{a,b}k(a,b)^2\\
+ &\le x\sum_{a,b}\left(\sum_c g(a,c)\right)
+                    \left(\sum_c h(b,c)\right)=xyz.
+ \end{split}
+\]
+This works for any three finite coordinate types, not just this grid.
+
+The condition $A(T)\ge1/2$ implies $5x+3y+2z\le45$. For $|T|\ge11$,
+$xyz\ge121$, which is impossible: AM--GM gives
+$30xyz\le[(5x+3y+2z)/3]^3\le3375<3630$.
+The Lean proof checks the equivalent bounded integer implication directly:
+$0\le x\le6$, $0\le y\le10$, $0\le z\le15$ and
+$5x+3y+2z\le45$ imply $xyz<121$.
+It needs only 1,232 possible triples of projection sizes, not
+an enumeration of the $2^{30}$ possible subsets.
+
+For equality, take $T=\{1\}\times\{1,2\}\times\{0,1,2,3,4\}$.
+It has ten elements and $(x,y,z)=(2,5,10)$, giving $A=1/2$.
+The deleted grid may be represented by heights in the last coordinate:
+\[
+ \begin{array}{c|ccc}
+ &0&1&2\\\hline
+ 0&5&5&5\\
+ 1&5&0&0
+ \end{array}
+\]
+Its capacities in the three directions are $4/6,\ 5/10,\ 5/15$;
+their average is exactly one half. \hfill $\square$
+
+\section{Finite gate minimization (paper argument)}
+More generally, fix finitely many gate moduli $m_i$ with positive weights
+$w_i$ summing to one. Set $M=\operatorname{lcm}_i m_i$.
+For a deleted set $D\subseteq\Z/M\Z$, define
+\[
+ C_i(D)=\#\{r\bmod m_i:\ [r]_{m_i}\subseteq D\},\qquad
+ A(D)=\sum_i w_i C_i(D)/m_i.
+\]
+Even if arbitrary measurable profinite deleted regions are permitted,
+the infimum of their Haar measures subject to gate capacity $\ge t$
+equals the finite minimum of $|D|/M$ subject to $A(D)\ge t$.
+Indeed, take the union of all gate fibers contained in the measured
+region up to Haar-null sets. There are only finitely many such fibers.
+Their union has no larger measure, preserves all the original capacity
+and is a union of classes mod $M$. Conversely any finite set of
+classes is a permissible profinite region.
+
+Coordinate compression further reduces this finite search to down-sets.
+Use CRT for the prime powers in $M$, and order the digits of each
+prime-power coordinate least significant first, so a fixed residue modulo
+a smaller power is an aligned block. In one coordinate, replace every
+section at fixed other coordinates by an initial segment with the same
+size. For a gate in the other coordinates, the relevant sections have
+intersection containing at most
+$\min_j\lfloor s_j/b\rfloor$ full aligned blocks, where $s_j$ are the
+section sizes and $b$ is the block size in the compressed coordinate.
+The nested initial segments attain this bound. Counts of fully contained
+gate fibers therefore do not decrease for any direction. Compression
+preserves monotonicity already imposed in another coordinate, since
+inclusion of sections implies the corresponding order of their sizes.
+One pass over the primes gives a down-set optimizer. Related classical
+grid compression results include Bollob\'as--Radcliffe.\scite{compression}
+Neither the general measurable reduction nor the compression argument is
+formalized in this release; Theorem~\ref{thm:exact} bypasses compression.
+
+\section{Transfer to the one-slope sieve (paper argument)}
+In Erd\H{o}s problem 25\scite{problem}, the rule with modulus $q$ deletes
+$n\equiv R_q\pmod q$ only when $n\ge q$. We consider a prescribed menu of
+distinct moduli $q=m_i p$ with a fresh prime $p$ not dividing $M$,
+and limiting direction reciprocal shares $w_i$. Assume
+$S_X=\sum_{q\le X}1/q\to\infty$, and set $R_q=\lfloor q\theta\rfloor$
+for a single uniform $\theta\in(0,1)$.
+For the finite triangle take $m_i=6,10,15$ and $w_i=1/3$;
+such prime menus exist by filling successive finite disjoint prime banks
+to nearly equal reciprocal weight, using divergence of prime reciprocals.
+
+For almost every $\theta$, each residue mod $m_i$ carries asymptotic
+share $w_i/m_i$ of the full reciprocal weight. To check this for each
+direction, write $R_q\bmod m_i=\lfloor m_i\{p\theta\}\rfloor$.
+For a nonzero integer $h$, the weighted Fourier sum of
+$\exp(2\pi ihp\theta)$ has bounded squared $L^2$ norm by distinctness of
+the primes and $\sum_p 1/p^2<\infty$. At the cutoffs crossing reciprocal
+mass $k^2$, Chebyshev and Borel--Cantelli give normalized Fourier sums
+tending to zero almost surely. Interpolate between these cutoffs by
+the bounded absolute weights; Weyl equidistribution gives the assertion.
+There are finitely many directions and countably many Fourier modes.
+
+For an arbitrary selected sublist, mark every gate with divergent
+retained reciprocal weight. Inside a marked gate $n=r+m_i k$,
+the retained rules each forbid one residue of $k$ modulo a distinct
+prime $p$. Finite conditional survivor fractions are
+$\prod_p(1-1/p)$, tending to zero. This is the standard coprime
+mechanism.\scite{chojecki} All finitely many rules used in a given
+finite product are eventually active. Thus every marked gate is deleted
+up to ordinary-density-zero exceptions. Let $D$ be their finite union
+modulo $M$. The unmarked gates have finite retained reciprocal sum;
+their contribution to the total share tends to zero. The marked share
+is bounded by $A(D)$, since even keeping every rule in the gates fully
+contained in $D$ would retain that share. Lower ordinary deletion
+density is at least $|D|/M$.
+
+Conversely choose a finite minimizing $D$. Keep only rules in gates
+fully contained in $D$, and thin to target $t$ by accumulating reciprocal
+weight. At positive target one can keep a fixed fraction of the eligible
+weight (for example, accept a rule only if the accumulated kept weight
+after its inclusion does not exceed that fraction times accumulated
+eligible weight). The deficit is bounded by the largest item weight,
+so the target share converges. No selected rule can delete outside $D$,
+even without truncation. The preceding lower bound and minimality yield
+ordinary deletion density $|D|/M$ for any finite eventual activation
+schedule. For the triangle, the witness deletes exactly $2/3$ and its
+capacity equals the target, so no thinning is necessary.
+
+\paragraph{Scope.}
+This transfer is a proof on paper, not a Lean theorem. In particular the
+almost-every-slope equidistribution, prime-bank construction, and
+asymptotic density identification above are not in the checked file.
+The finite triangle does not solve Erd\H{o}s problem 25 for arbitrary
+remainders. No priority claim is made for the classical projection
+or compression inequalities or their application here.
+
+\section{Verification crosswalk}
+\begin{tabular}{@{}lp{0.56\linewidth}@{}}
+\toprule
+Lean declaration & What it checks\\\midrule
+\texttt{discrete\_triangle}& Projection inequality for any three finite types.\\
+\texttt{arithmetic\_bound}& Bounded integer implication for the projection sizes.\\
+\texttt{triangle\_exact}& The finite lower bound and the attaining witness.\\
+\texttt{coords\_left}, \texttt{coords\_right}& Inverse CRT coordinate maps on the 30 residues.\\
+\texttt{gate\_fibers}& Equivalence of the three residue-gate relations and the corresponding pair of coordinates.\\
+\bottomrule
+\end{tabular}
+
+Lean 4.33.1, Mathlib v4.33.1; all audited declarations use only
+standard axioms or none. No \texttt{sorry}, \texttt{native\_decide}
+or additional axioms. The source and verification log accompany this note.
+
+\begin{thebibliography}{9}
+\bibitem{lw} L. H. Loomis and H. Whitney.
+\href{https://doi.org/10.1090/S0002-9904-1949-09320-5}{An inequality related to the isoperimetric inequality}.
+\emph{Bull. Amer. Math. Soc.} 55, 961--962 (1949).
+\bibitem{compression} B. Bollob\'as and A. J. Radcliffe.
+\href{https://digitalcommons.memphis.edu/facpubs/4981/}{Isoperimetric inequalities for faces of the cube and the grid}.
+\bibitem{problem} \href{https://lefttosolve.com/p/Erdos25.erdos_25}{Left to Solve: Erd\H{o}s problem 25}.
+\bibitem{chojecki} P. Chojecki.
+\href{https://www.ulam.ai/research/erdos25.pdf}{Truncated Congruence Sieves and Erd\H{o}s Problem 25}, March 2026, Theorem 3.2.
+\end{thebibliography}
+\end{document}
+
