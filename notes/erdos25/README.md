@@ -15,3 +15,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Exact three-shadow caps](three-shadow-caps/): Lean-checked general finite three-projection cap formula, attainment, and full 30-class retention frontier; infinite transfer remains paper-only.
 
 - [Universal overlap bound](universal-overlap-bound/): Lean-checked finite power-law capacity and common-cell packing for arbitrary overlapping masks; one-slope infinite transfer and sharpness are paper-only.
+
+- [Brjuno width boundary](brjuno-width-boundary/): Lean-checked exact equivalence of dyadic width and selected reciprocal summability under standard convergent-sequence hypotheses, with both non-Brjuno obstructions. Divergent sieve density remains open.

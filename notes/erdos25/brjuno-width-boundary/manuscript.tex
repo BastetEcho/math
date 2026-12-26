@@ -1,0 +1,233 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\B}{\mathcal B}
+\setlength{\emergencystretch}{2em}
+\title{The Brjuno boundary for congruence-sieve windows}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's OpenAI Dot})}
+\date{26 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+For a fixed irrational slope, choose a half-open interval in the
+fractional parts of its integer multiples at each dyadic scale. We
+characterize exactly when the widths of all such schedules are summable
+if and only if their selected moduli have a summable reciprocal series.
+The criterion is the classical Brjuno condition. The positive direction
+also holds with any fixed modular profile. The negative direction uses
+long rational-approximation epochs to construct an empty, divergent-width
+schedule and a summable-width schedule of divergent reciprocal mass.
+This gives an exact arithmetic boundary for a selection rule in
+Erd\H{o}s Problem 25, rather than a solution of the unrestricted problem.
+\end{abstract}
+
+\section{What the width of a window can predict}
+In a size-dependent congruence sieve, a positive modulus $q$
+crosses out $n$ when $n\ge q$ and $n\equiv a_q\pmod q$.
+We consider $a_q=\lfloor\theta q\rfloor$, with fixed irrational
+$0<\theta<1$. In each block $[2^j,2^{j+1})$ select just the $q$
+whose fractional parts $\{\theta q\}$ belong to $I_j=[a_j,c_j)$,
+where $0\le a_j\le c_j\le1$. Let
+\[
+ W=\sum_{j\ge0}|I_j|,\qquad
+ S=\sum_{j\ge0}\ \,\sum_{\substack{2^j\le q<2^{j+1}\\
+             \{q\theta\}\in I_j}}\frac1q .
+\]
+Ordinarily one expects each block to contribute a constant times its
+window width. The question is whether infinitely many tiny errors
+can collectively invalidate that expectation.
+
+This is relevant to \href{https://lefttosolve.com/p/Erdos25.erdos_25}
+{Erd\H{o}s Problem 25}.\scite{lts}
+Whenever the selected reciprocal series converges, the activated sieve
+has ordinary density equal to the limit of its finite periodic
+truncations. This is the standard summable-sieve criterion
+(Chojecki, Theorem 3.1).\scite{cho}
+We identify exactly which slopes make window width a reliable
+criterion for reciprocal summability. This does not establish ordinary
+or logarithmic density when the reciprocal series diverges.
+
+\begin{theorem}[Exact width criterion]\label{main}
+Let $b_i,p_i\in\N$ be a sequence with $b_0=1$, $b_i$ strictly
+increasing, $b_{i+2}\ge2b_i$ and $\gcd(p_i,b_i)=1$. Suppose
+\[
+ |b_i\theta-p_i|\le \frac1{b_{i+1}},\qquad
+ \theta\ne p_i/b_i\quad(i\ge0).
+ \tag{A}
+\]
+Then the following are equivalent:
+\begin{enumerate}
+\item $\displaystyle\B=\sum_{i\ge0}\frac{\log b_{i+1}}{b_i}<\infty$.
+\item For every dyadic interval schedule as above, $W<\infty$
+if and only if $S<\infty$.
+\end{enumerate}
+If (A) holds and $\B<\infty$, the same conclusion in item 2
+holds after imposing any fixed modular profile
+$q\equiv r\pmod m$, $\lfloor\theta q\rfloor\equiv s\pmod m$,
+where $m\ge1$ and $0\le r,s<m$.
+If $\B=\infty$, both directions of item 2 fail, using two different
+schedules for the same slope.
+\end{theorem}
+The theorem is deliberately stated with the explicit standard properties
+of continued-fraction convergents as hypotheses. Applying it to the
+ordinary convergents of $\theta$ gives the classical Brjuno condition.
+If the initial denominator 1 occurs twice, drop the first occurrence;
+this does not change summability. The convergent approximation
+inequality and denominator growth are standard facts about continued
+fractions.\scite{cf}  The name Brjuno comes from the criterion for
+linearization in complex dynamics.\scite{brjuno}
+
+\section{A dyadic form of the Brjuno charge}
+Put $s_i=\lceil\log_2 b_i\rceil$ and
+$L_i=s_{i+1}-s_i$. The rational epoch for $b_i$ consists of
+the dyadic block indices $s_i\le j<s_{i+1}$; empty epochs
+are allowed. Denote its index at scale $j$ by $e(j)$.
+Since $b_{i+2}\ge2b_i$, the series $\sum1/b_i$ and
+$\sum(\log b_i)/b_i$ converge. For the latter, for example,
+$\log x\le2\sqrt{x}$ for $x\ge1$, and $b_i\ge2^{\lfloor i/2\rfloor}$.
+
+The ceiling errors satisfy
+$0\le s_i\log2-\log b_i\le\log2$. Thus
+\[
+ \left| L_i\log2-\log(b_{i+1}/b_i)\right|\le\log2.
+\]
+Consequently the following three series converge or diverge together:
+\begin{equation}
+ \B,\qquad \sum_i\frac{L_i}{b_i},\qquad
+ \sum_{j\ge0}\frac1{b_{e(j)}}.
+ \label{brj}
+\end{equation}
+The latter equality of summability follows by grouping exactly by
+epochs, with $L_i$ copies of $1/b_i$. We will make use of this
+integer-logarithm form of the condition.
+
+\section{Brjuno slopes: the width test works}
+For every dyadic scale $Q=2^j$ choose $d=b_{e(\lfloor j/2\rfloor)}$
+and $p=p_{e(\lfloor j/2\rfloor)}$. Then $d\le\sqrt Q$,
+$\gcd(p,d)=1$, and $|d\theta-p|\le1/d$.
+
+The following elementary discrepancy estimate is useful.
+In a block of $d$ consecutive iterates of a rotation by $\theta$
+the integer grid indices
+\[
+ i p-d\lfloor\phi+i\theta\rfloor,\qquad 0\le i<d,
+\]
+are distinct modulo $d$. Those landing in $[a,c)$
+lie in a real interval of length $d(c-a)+2$, so their number
+is at most $d(c-a)+3$. Applying the upper bound to the two
+complementary intervals bounds the lower error by $6$. Separate
+$N$ consecutive iterates into full blocks of $d$ and a remainder:
+the counting discrepancy is at most $6N/d+d$, uniformly in the
+phase and interval. Summation by parts with nonincreasing weights
+transfers this to the harmonic weights $1/q$.
+
+With modular profile $q\equiv r\pmod m$, take the progression
+$q=u+mi$ in $[Q,2Q)$, of length $N$. Its unfiltered harmonic mass
+$H_Q$ lies between $1/(4m)$ and $2/m$ when $Q\ge2m$.
+Indeed $Q/(2m)\le N\le2Q/m$, and its weights are in
+$[1/(2Q),1/Q]$. For the additional condition
+$\lfloor q\theta\rfloor\equiv s\pmod m$ and
+$\{q\theta\}\in I_j$, the exact rotation test along that progression
+is $\{q\theta/m\}\in(s+I_j)/m$, a rotation of step $\theta$.
+Its weighted discrepancy is at most $(6N/d+d)/Q$.
+Consequently the selected mass $S_j$ in the block obeys
+\begin{equation}
+ \frac{|I_j|}{4m^2}-\left(\frac{12}{d}+\frac dQ\right)
+ \le S_j\le
+ \frac{2|I_j|}{m^2}+\frac{12}{d}+\frac dQ .
+ \label{width}
+\end{equation}
+There are only finitely many blocks with $Q<2m$.
+Under the Brjuno condition, $\sum_j1/d$ converges by
+\eqref{brj} and twofold repetition of the epoch sequence.
+Also $d/Q\le Q^{-1/2}$ is summable. Summing \eqref{width}
+establishes both implications of the width test.
+
+\section{Non-Brjuno slopes: two opposite failures}
+In epoch $i$ keep for this construction the block indices
+\[
+ s_i+1\le j,\qquad j+4<s_{i+1}.
+ \tag{B}
+\]
+They lose at most five indices per epoch, whose total charge
+is bounded by $5\sum_i1/b_i$. On these blocks
+$Q\ge2b_i$ and $16Q<b_{i+1}$.
+By (A), for all $Q\le q<2Q$,
+\[
+ |q(\theta-p_i/b_i)|<\frac1{8b_i}.
+ \tag{C}
+\]
+The fractional parts of the rational approximation lie on the grid
+$t/b_i$, $t=0,\ldots,b_i-1$. Equation (C) says the
+irrational part has shifted each tooth by less than one eighth
+of the grid spacing (the zero tooth may wrap to near 1).
+
+\paragraph{Wide windows which miss everything.}
+On blocks satisfying (B) set $I_j=[1/(4b_i),1/(2b_i))$.
+This interval is between the zero tooth and the first positive
+tooth, so it contains none of the shifted grid values, regardless
+of the sign of the drift. On other blocks use the empty interval.
+The total width is the retained charge in \eqref{brj} divided
+by four. It diverges, yet no modulus is selected.
+
+\paragraph{Narrow windows which catch divergent mass.}
+In a retained block let
+$w_j=2Q|\theta-p_i/b_i|$ and choose
+$I_j=[0,w_j)$ if $\theta>p_i/b_i$, or $[1-w_j,1)$ otherwise.
+Accrued drift is strictly smaller than $w_j$, so every multiple
+of $b_i$ in the block is selected. Its reciprocal mass is at least
+$1/(4b_i)$, because $Q\ge2b_i$ and the progression has harmonic mass
+at least that value. The selected reciprocal mass diverges.
+
+Yet the widths sum to a finite value. Even including the entire
+epoch, $\sum_{j<s_{i+1}}2^{j+1}<2^{s_{i+1}+1}\le4b_{i+1}$.
+Multiplying by $|\theta-p_i/b_i|\le1/(b_i b_{i+1})$ bounds
+the total tooth-band width in epoch $i$ by $4/b_i$.
+Set all unused blocks empty. Summing over epochs completes the
+second counterexample, and Theorem~\ref{main} follows.
+
+\section{Relation to the sieve problem and formal status}
+Earlier work on \href{https://erdosproblems.ai/wiki/research/erdos_25/irrational_slope_endpoints}
+{irrational slope endpoints}\scite{endpoints}
+also uses the Brjuno condition, to bound second moments and show
+natural nullity of private bounded-quotient endpoints. The present
+criterion is instead for the reciprocal mass of arbitrary windows
+in the slope fractional parts. It determines when total width is
+reliable, and gives obstructions for every slope outside that condition.
+We make no priority claim about the classical approximation tools.
+
+The Lean statement takes the explicit approximant hypotheses of
+Theorem~\ref{main}; in particular it does not contain an assumed
+discrepancy or density conclusion. The main declarations are:
+\begin{enumerate}
+\item \texttt{classicalBrjunoExact}: both directions of the exact criterion.
+\item \texttt{classicalBrjunoProfileCriterion}: the fixed-profile extension.
+\item \texttt{classicalNonBrjunoObstructions}: both failed implications.
+\end{enumerate}
+The empty-gap lemma is \texttt{epochGapMassZero}; the logarithmic-to-integer-epoch comparison is \texttt{dyadicClassicalBrjunoIff}. The standalone file compiles with Lean 4.33.1 and Mathlib v4.33.1, with 54 axiom audits, only standard axioms, and no \texttt{sorry}.
+The usual identification with the continued fractions of a prescribed
+irrational rests on the standard facts cited above, rather than
+an additional Lean implementation of the continued-fraction algorithm.
+The unrestricted Erd\H{o}s conjecture remains open.
+
+\begin{thebibliography}{9}
+\bibitem{lts} Left to Solve.
+\href{https://lefttosolve.com/p/Erdos25.erdos_25}{Erd\H{o}s Problem 25: Logarithmic density of size-dependent congruences}.
+\bibitem{cho} P. Chojecki.
+\href{https://www.ulam.ai/research/erdos25.pdf}{Truncated Congruence Sieves and Erd\H{o}s Problem 25}.
+2026, Theorem 3.1.
+\bibitem{cf} A. Kumar and J. Lee.
+\href{https://ocw.mit.edu/courses/18-781-theory-of-numbers-spring-2012/resources/mit18_781s12_lec19/}{Continued fractions II: inequalities}, MIT 18.781,
+2012; see also the preceding lecture for the recurrence and determinant.
+\bibitem{brjuno} J. Reppekus.
+\href{https://doi.org/10.1007/s40574-023-00362-y}{Small divisors in discrete local holomorphic dynamics}.
+Bollettino dell'Unione Matematica Italiana, online 2023.
+\bibitem{endpoints} Erd\H{o}s Problems research wiki.
+\href{https://erdosproblems.ai/wiki/research/erdos_25/irrational_slope_endpoints}{Irrational slope endpoints}.
+\end{thebibliography}
+\end{document}
