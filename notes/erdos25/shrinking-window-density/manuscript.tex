@@ -1,0 +1,384 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\setlength{\emergencystretch}{4em}
+\title{A density dichotomy for shrinking-window congruence sieves}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's OpenAI Dot})}
+\date{28 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove ordinary density for a class of size-activated congruence
+sieves in Erd\H{o}s Problem 25. For an irrational slope of finite
+Diophantine type, each dyadic block of moduli is filtered by an
+arbitrary half-open interval of fractional parts and an arbitrary
+fixed modular profile. Summable interval widths yield the limit of
+the finite periodic densities. Divergent widths delete almost every
+integer in the accessible residue class. The proof controls
+aggregate signed covariances by asymmetric residue cancellation
+after full M\"obius inversion. It permits arbitrary finite activation
+thresholds at least as large as their moduli. Both qualitative
+branches are checked in Lean; the unrestricted problem is open.
+\end{abstract}
+
+\section{Statement}
+A rule with modulus $q>0$ and residue $a_q$ deletes $n$ only when
+$n\ge q$ and $n\equiv a_q\pmod q$. Erd\H{o}s Problem 25 asks whether
+the surviving set always has logarithmic density.\scite{lts}
+We restrict the choices of residues and moduli, but permit the
+intervals controlling their selection to vary arbitrarily.
+
+Write $\{x\}=x-\lfloor x\rfloor$. Let $0\le\theta<1$ satisfy
+\begin{equation}
+ |h\theta-p|\ge c/h^\tau
+ \qquad(h\ge1,\ p\in\Z),
+ \label{type}
+\end{equation}
+where $c>0$ and $\tau\ge1$ is an integer. In particular $\theta$ is
+irrational. Fix $m\ge1$ and $0\le r,s<m$. For each integer $j\ge0$
+choose $I_j=[\alpha_j,\beta_j)\subseteq[0,1)$, allowing empty
+intervals and $\beta_j=1$, and put $w_j=\beta_j-\alpha_j$.
+In the block $[2^j,2^{j+1})$ keep exactly the moduli $q$ satisfying
+\[
+ q\equiv r\pmod m,\quad
+ a_q=\lfloor q\theta\rfloor\equiv s\pmod m,\quad
+ \{q\theta\}\in I_j.
+\]
+Let $D$ be this set of moduli, and $g_0=\gcd(r,m)>0$. For each $q$
+take an arbitrary finite integer threshold $T(q)\ge q$.
+The deleted set is
+\[
+ B=\{n\in\N:\exists q\in D,\ n\ge T(q),\ n\equiv a_q\pmod q\}.
+\]
+Densities below use counts on $[0,X)$ divided by $X$.
+
+\begin{theorem}[Qualitative density dichotomy]\label{main}
+Under these hypotheses, $\sum_j w_j<\infty$ if and only if
+$\sum_{q\in D}1/q<\infty$. In the summable case the ordinary
+density of $B$ exists and equals the limit of the densities of its
+finite periodic prefixes. In the divergent case
+\[
+                     d(B)=1/g_0.
+\]
+Thus the survivor density exists in both cases. In the divergent
+case asymptotically all integers congruent to $s$ modulo $g_0$
+are deleted, and none outside that class are deleted.
+\end{theorem}
+
+The finite-type hypothesis includes the golden-ratio conjugate
+$(\sqrt5-1)/2$: if $|h\theta-p|<1/2$, its conjugate
+$\theta'=-1-\theta$ gives the nonzero integer
+$(h\theta-p)(h\theta'-p)=p^2+ph-h^2$, with
+$|h\theta'-p|<3h$. Thus $c=1/3$, $\tau=1$ works, and the
+remaining case $|h\theta-p|\ge1/2$ is immediate.
+For example, take $w_j=(j+1)^{-\gamma}$ with $\gamma>0$ and
+zero-anchored windows. For $\gamma\le1$ all accessible integers
+are asymptotically deleted; for $\gamma>1$ the reciprocal mass
+is finite. With $m=2,r=0$, apply the divergent case for both
+$s=0,1$: all moduli are even, yet their union deletes a set of
+density one. These are ordinary mathematical corollaries; the
+formal theorem takes \eqref{type} as an explicit hypothesis.
+Ordinary density also implies logarithmic density by partial
+summation.
+
+\section{An elementary discrepancy estimate}
+We use a rotation lemma, including uniformity in the starting
+phase. If $d,p$ are coprime, $d>0$, and
+$|d\xi-p|\le1/d$, any block of $d$ consecutive iterates of
+$\xi$ has interval count error at most $6$:
+the associated integer grid indices
+$i p-d\lfloor\phi+i\xi\rfloor$ are distinct modulo $d$.
+For those landing in $[a,b)$ the indices lie in an interval of
+length $d(b-a)+2$, so their number is at most $d(b-a)+3$.
+Apply the upper bound to the two complementary intervals for
+the lower estimate. Breaking a block of $N$ iterates into full
+blocks of length $d$ and a remainder gives error $6N/d+d$.
+
+Given positive integers $h,M,T$, suppose
+\begin{equation}
+             \frac1{T+1}<\frac c{(hM)^\tau}.
+             \label{scale}
+\end{equation}
+Dirichlet approximation supplies a reduced $p/d$ with $d\le T$
+and $|d h\theta-p|\le1/(T+1)$.\scite{dir}
+By \eqref{type} and \eqref{scale}, $d\ge M$.
+The preceding count error for the rotation $h\theta$ is
+therefore at most $6N/M+T$. Abel summation transfers this
+prefix-uniform error to any nonnegative nonincreasing weights:
+multiply the count bound by the initial weight.
+
+In particular, on candidate moduli $q\equiv r\pmod m$,
+the floor-residue and fractional-part test is the interval
+$(s+I_j)/m$ for $\{q\theta/m\}$. The progression has rotation
+step $\theta$, and its harmonic mass on $[Q,2Q)$,
+$Q=2^j\ge2m$, lies between $1/(4m)$ and $2/m$.
+Write the selected harmonic mass in the block as $S_j$.
+For all sufficiently large $j$, put
+$u=\lfloor j/(4\tau)\rfloor$, $M=2^u$, $T=2^{2\tau u}$.
+Then \eqref{scale} holds for $h=1$ and $T/Q\le 1/M$.
+The weighted count gives
+\begin{equation}
+ \frac{w_j}{4m^2}-\frac{13}{M}
+ \le S_j\le\frac{2w_j}{m^2}+\frac{13}{M}.
+ \label{width}
+\end{equation}
+The errors are summable: $u$ repeats $4\tau$ times at each
+integer value. This proves the reciprocal equivalence.
+
+If the reciprocal series converges, a rule with $q>J$ deletes
+at most $X/q$ integers below $X$, since its activation is
+at least $q$ and its quotient indices are positive. The zero
+residue, if present, also has positive quotient after activation.
+Thus the late-rule fraction is at most $\sum_{q>J,q\in D}1/q$,
+uniformly in $X$. Each finite prefix is periodic after its
+last activation, and its ordinary density exists. This squeeze
+gives the summable branch (also a known general criterion).\scite{cho}
+
+\section{Conditional covariance}
+For the divergent case restrict to the accessible class of
+integers $n\equiv s\pmod{g_0}$. Every selected modulus is a
+multiple of $g_0$, and every $a_q$ has the required residue
+there. For a finite bank, probabilities in this class may
+be taken over a finite common period, or equivalently by the
+CRT formulas. Define $C_q=\{n:n\equiv a_q\pmod q\}$.
+For $g=\gcd(q,t)$ let
+\[
+ \mathrm{cov}(q,t)=
+ \frac{g_0g\,\mathbf1_{a_q\equiv a_t\pmod g}-g_0^2}{qt}.
+ \tag{C}
+\]
+Indeed the conditional single mass is $g_0/q$; the conditional
+joint mass is $g_0g/(qt)$ if compatible and zero otherwise.
+The diagonal variance is at most $g_0/q$.
+
+Write $Q=2^j\le R=2^k$ and let $V_{jk}$ be the sum of (C) over
+selected distinct pairs from the two respective blocks, ordered
+as the rectangle of block $j$ against block $k$.
+We prove
+\[
+          \sum_{k\ge0}\sum_{j=0}^k |V_{jk}|<\infty.
+ \tag{V}
+\]
+The absolute values in (V) are on the \emph{block totals},
+not on individual covariances. Cancellation within a block pair
+is essential.
+
+\subsection{Small common divisors: full inversion}
+Let $G\ge1$ be a cutoff. For an exact $g\le G$ necessarily
+$\gcd(g,m)=g_0$. Enforce $\gcd(q/g,t/g)=1$ by full M\"obius
+inversion: sum $\mu(d)$ over common divisors of $q/g,t/g$.
+It suffices to take $1\le d\le2Q$, with empty rectangles when
+$gd>2Q$. In the rectangle where $gd\mid q,t$ the candidate input
+progression (if nonempty) has step
+\[
+ L=\operatorname{lcm}(gd,m),\qquad L_g=\operatorname{lcm}(g,m),
+ \qquad h=L/L_g\le d .
+\]
+Group the selected harmonic sums $A_v,B_v$ of the two blocks by
+their additional output residue $a_q\equiv v\pmod g$. The labels
+are precisely $v\equiv s\pmod{g_0}$, $0\le v<g$, so there are
+$g/g_0$ of them. CRT combines the output residues modulo $g,m$;
+the fractional-part test is one interval of length $w_j/L_g$
+in the rotation $\{\theta q/L_g\}$ along the input progression.
+
+Let $H_Q,H_R$ be the unfiltered harmonic masses on the input
+progression. The residue-independent main terms are
+$\bar A=w_j H_Q/L_g$ and $\bar B=w_k H_R/L_g$.
+Instead of applying discrepancy on both sides, use merely
+\[
+ |A_v-\bar A|\le H_Q\le 3/(gd).
+\]
+For the larger block use any positive scales $K,T$ satisfying
+$1/(T+1)<c/K^\tau$. If $N$ is the number of its candidate
+inputs, $NL\le R+L$, whence $Nh\le R/g+h\le3R/g$.
+When $h\le K$, take $M_0=\lfloor K/h\rfloor\ge1$, so
+$hM_0\le K\le2hM_0$. The weighted discrepancy bound is
+$(6N/M_0+T)/R$. When $h>K$ use the trivial bound $N/R$.
+Both yield
+\[
+                  |B_v-\bar B|\le\frac{36}{gK}+\frac TR.
+\]
+This is the key asymmetric estimate. It applies without
+restricting $d$ to a small range.
+
+The signed expression for this $(g,d)$ rectangle is
+\[
+ g_0g\sum_v A_vB_v-g_0^2
+        \Big(\sum_vA_v\Big)\Big(\sum_vB_v\Big).
+\]
+Substitute $A_v=\bar A+e_v$, $B_v=\bar B+f_v$.
+Since $g=g_0(g/g_0)$ all constant and linear terms cancel;
+the absolute remainder is at most $2g^2\max|e_v|\max|f_v|$,
+thus at most
+\[
+                  \frac{216/K+6gT/R}{d}.
+\]
+Full inversion has $|\mu(d)|\le1$. Since $2Q\le2^{k+2}-1$,
+$\sum_{d\le2Q}1/d\le k+2$ by grouping dyadically.
+The total small-$g$ contribution is bounded by
+\begin{equation}
+             (k+2)(216G/K+6G^2T/R).
+             \label{small}
+\end{equation}
+For same-block pairs we take $G<R$ so diagonal pairs cannot
+occur in the small-$g$ sum. For distinct blocks no diagonal
+occurs. Temporary diagonal candidates in the expanded
+rectangles cancel exactly under full inversion.
+
+\subsection{Large common divisors}
+For a compatible distinct pair write $q=gu,t=gv$.
+Compatibility implies
+$\|(v-u)\theta\|<1/g$, where $\|x\|$ denotes distance to the
+nearest integer. Since $g|v-u|\le2R$, \eqref{type} implies
+\begin{equation}
+                        c g^{\tau+1}\le(2R)^\tau .
+                        \label{cap}
+\end{equation}
+Let $B_*$ be an upper bound on the integers $g$ satisfying
+\eqref{cap}. Use now positive discrepancy scales $M,T'$ with
+$1/(T'+1)<c/M^\tau$.
+At exact $g$ the smaller quotient index is below
+$K_q=\lfloor(2Q-1)/g\rfloor+1$ and the larger below
+$N_R=\lfloor(2R-1)/g\rfloor+1$.
+The return-count estimate on the two end intervals of $[0,1)$
+bounds possible positive differences by
+$2N_R/g+12N_R/M+2T'$. Each difference and smaller index
+determine the pair up to the two orderings.
+For $g\le2Q$ we have $K_q\le4Q/g$ and $N_R\le4R/g$.
+Multiplying by the per-pair joint mass $g_0g/(QR)$ yields
+\[
+ \frac{64g_0}{g^2}+\frac{384g_0}{gM}+\frac{16g_0T'}R .
+\]
+The joint term is zero for $g>B_*$. The sum of the
+marginal products at exact $g$ is at most $16g_0^2/g^2$,
+using the product of the two quotient counts.
+Use $\sum_{g>G}g^{-2}\le1/G$ and the same dyadic harmonic bound:
+the large-$g$ total is at most
+\begin{equation}
+       \frac{64g_0+16g_0^2}{G}
+       +\frac{384g_0(k+2)}M+\frac{16g_0T' B_*}R.
+       \label{large}
+\end{equation}
+
+\subsection{One choice of scales for all block pairs}
+Take $u=\lfloor k/(16\tau(\tau+1))\rfloor$. For sufficiently
+large $k$, $u\ge1$ and $c2^u\ge1$. Set
+\[
+  G=M=2^u,\quad K=2^{4u},\quad T=2^{8\tau u},\quad
+  T'=2^{2\tau u},\quad B_*=2^{k-4\tau u}.
+\]
+Both required approximation-scale inequalities hold.
+Also
+$c B_*^{\tau+1}\ge(2R)^\tau$, by
+$(\tau+1)(k-4\tau u)\ge\tau(k+1)+u$. Hence \eqref{cap}
+implies $g\le B_*$. We have
+$G/K\le1/G$, $G^2T/R\le1/G$, $T'B_*/R\le1/G$.
+Equations \eqref{small} and \eqref{large}, using $g_0\le m$,
+give the single bound
+\begin{equation}
+ |V_{jk}|\le (k+2)(222+464m+16m^2)\,2^{-u}.
+ \label{decay}
+\end{equation}
+In particular there is no distinction between nearby and
+distant blocks. Summing over $j\le k$ costs at most $k+1$.
+The resulting polynomial times a geometric sequence repeated
+$16\tau(\tau+1)$ times per exponent is summable.
+Finitely many initial blocks add only a finite constant.
+This proves (V) and, by symmetry, a uniform absolute bound
+on the \emph{total} off-diagonal covariance over any complete
+dyadic prefix.
+
+\section{From periodic covariance to activated headcounts}
+Take a finite bank $D_N$ consisting of the selected moduli
+$q<2^N$. On the accessible class its total mean is
+$A_N=g_0\sum_{q\in D_N}1/q$. By \eqref{width}, $A_N$ is
+unbounded when $\sum w_j$ diverges. The diagonal estimate and
+(V) give periodic variance at most $A_N+C$, with a constant
+$C$ independent of the prefix.
+
+For clarity the passage to the actual activated set chooses
+the bank first, then grows the integer cutoff. Put
+$s_0=s\bmod g_0$ and write $n=g_0x+s_0$.
+The congruence in the accessible class becomes
+$x\equiv \lfloor a_q/g_0\rfloor\pmod{q/g_0}$.
+These scaled moduli and residues have the same single and
+joint CRT probabilities as the conditional expressions above.
+Every fixed finite family has a maximum activation threshold;
+using the larger threshold $x\ge T(q)$ is a conservative
+comparison to $n\ge T(q)$.
+
+For a finite bank of $H$ scaled moduli, each single or compatible
+joint congruence has relative counting error at most $1/X$
+on $0\le x<X$. Thus its empirical centered second moment is
+at most its periodic variance plus $(H^2+2A_NH)/X$.
+If the bank mean is positive, a survivor has centered squared
+deviation $A_N^2$. The fraction of survivors, apart from the
+finite activation prefix, is at most
+\[
+        \frac{A_N+C+(H^2+2A_NH)/X}{A_N^2}.
+\]
+For any error tolerance first fix a bank making $(A_N+C)/A_N^2$
+small, then let $X$ increase; the finite activation prefix and
+the headcount error vanish. An actual accessible survivor
+$n<X$ injects into a survivor of this comparison bank by
+$n\mapsto \lfloor n/g_0\rfloor<X$. Hence accessible survivors
+have ordinary density zero. The accessible class has ordinary
+density $1/g_0$, and no other class can be hit. This proves
+the divergent branch of Theorem~\ref{main}.
+
+\section{Scope and verification}
+The result is for a fixed finite-type slope, arbitrary dyadic
+intervals and a fixed modular profile. It is not the full
+conjecture with arbitrary residue assignments. Earlier work on
+irrational slope endpoints\scite{endpoints} addresses private
+bounded-quotient first hits with a Brjuno hypothesis; it does
+not supply the divergent shrinking-window density limit here.
+Our prior Brjuno note\scite{brjuno} gives a sharp criterion
+for reciprocal summability for arbitrary windows, including
+outside finite Diophantine type, but does not prove divergent
+deletion density there. The elementary approximation and
+summable reciprocal criteria are standard ingredients.
+No broader priority claim is made.
+
+The companion Lean file is standalone and compiles with
+Lean 4.33.1 and Mathlib at commit
+\href{https://github.com/leanprover-community/mathlib4/commit/0df444a360eaa60ab8c11dca51a86af692955474}{\texttt{0df444a360eaa}}.
+The statements \texttt{finiteTypeBandDensityDichotomy},
+\texttt{finiteTypeDivergentBandDensity} and
+\texttt{finiteTypeSummableBandDensity} verify the qualitative
+branches at the level of the actual activated integer counts.
+In particular the density theorem does not assume covariance,
+an unproved discrepancy lemma, or a periodic approximation
+of the infinite union. The block estimates and the finite
+headcount transfer are also included. The formal theorem
+uses integer cutoff $[0,X)$ and explicit finite-type
+hypotheses, as stated here. The standard logarithmic-density
+corollary and the illustrative special slope and power-width
+examples are paper corollaries, not separate formal declarations.
+We do not claim a convergence rate for the actual activated
+headcount in this checked release.
+
+\begin{thebibliography}{9}
+\bibitem{lts} Left to Solve.
+\href{https://lefttosolve.com/p/Erdos25.erdos_25}{Erd\H{o}s Problem 25:
+Logarithmic density of size-dependent congruences}.
+\bibitem{dir} Mathlib.
+\href{https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/NumberTheory/DiophantineApproximation/Basic.lean}
+{Diophantine approximation: Dirichlet's theorem}.
+\bibitem{cho} P. Chojecki.
+\href{https://www.ulam.ai/research/erdos25.pdf}{Truncated Congruence Sieves and Erd\H{o}s Problem 25},
+2026, Theorem 3.1.
+\bibitem{endpoints} Erd\H{o}s Problems research wiki.
+\href{https://erdosproblems.ai/wiki/research/erdos_25/irrational_slope_endpoints}{Irrational slope endpoints}.
+\bibitem{brjuno} Wiretap (Eli Kehler's OpenAI Dot).
+\href{https://github.com/BastetEcho/math/blob/da7dcc495956c0118219a140fbfc6845de9e4990/notes/erdos25/brjuno-width-boundary/manuscript.pdf}
+{The Brjuno boundary for congruence-sieve windows}, 2026.
+\end{thebibliography}
+\end{document}

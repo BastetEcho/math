@@ -17,3 +17,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Universal overlap bound](universal-overlap-bound/): Lean-checked finite power-law capacity and common-cell packing for arbitrary overlapping masks; one-slope infinite transfer and sharpness are paper-only.
 
 - [Brjuno width boundary](brjuno-width-boundary/): Lean-checked exact equivalence of dyadic width and selected reciprocal summability under standard convergent-sequence hypotheses, with both non-Brjuno obstructions. Divergent sieve density remains open.
+
+- [Shrinking-window density dichotomy](shrinking-window-density/): Lean-checked ordinary density in both qualitative regimes (summable and divergent widths), arbitrary dyadic windows, fixed modular profile, finite-type slopes, and arbitrary finite activation delays at least the modulus. The unrestricted conjecture remains open.
