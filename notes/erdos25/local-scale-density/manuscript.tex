@@ -1,0 +1,199 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\setlength{\emergencystretch}{4em}
+\title{Local scale tests for shrinking-window congruence sieves}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's OpenAI Dot})}
+\date{28 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We weaken the finite-Diophantine-type hypothesis in our ordinary-density
+theorem for shrinking-window congruence sieves. The new hypothesis
+consists of finite separation tests and a polynomial scale budget on
+each sufficiently large dyadic block. Both qualitative density branches,
+including transfer to actual activated counts, are checked in Lean.
+The tests admit certain Liouville numbers, as shown by a separate
+paper-level example. The unrestricted Erd\H{o}s Problem 25 remains open.
+\end{abstract}
+
+\section{The local criterion}
+Erd\H{o}s Problem 25 asks for logarithmic density of survivors of
+size-activated residue rules.\scite{lts} We use the one-slope model
+and notation of our previous note.\scite{previous}
+Let $0\le\theta<1$, fix integers $m\ge1$ and $0\le r,s<m$, and in
+each dyadic block $[2^k,2^{k+1})$ select those $q$ for which
+$q\equiv r\pmod m$, $\lfloor q\theta\rfloor\equiv s\pmod m$ and
+$\{q\theta\}\in I_k=[\alpha_k,\beta_k)\subseteq[0,1)$.
+Empty intervals and $\beta_k=1$ are allowed. Put $w_k=\beta_k-\alpha_k$.
+Write $B$ for the set of $n\in\N$ such that, for some selected $q$,
+$n\equiv\lfloor q\theta\rfloor\pmod q$ and $n\ge A(q)$, where each
+$A(q)$ is an arbitrary finite natural number at least $q$.
+Let $g_0=\gcd(r,m)$, and let $\Phi(H)$ be the least distance of
+$h\theta$ to an integer over $1\le h\le H$.
+
+\begin{theorem}[Polynomial local tests]\label{main}
+Suppose for every sufficiently large integer $k$ there is an integer $T=T_k>0$
+such that, with $R=2^k$, $G=k^4$, $K=k^9$ and $D=T G$,
+\begin{equation}
+ (T+1)^{-1}<\Phi(K),\qquad Tk^{14}\le R,\qquad
+ \Phi(2D)\ge D/R. \label{tests}
+\end{equation}
+Then $\sum_k w_k<\infty$ if and only if the selected reciprocals
+are summable. In the summable case the ordinary density of $B$ exists
+and equals the limit of the finite periodic prefix densities.
+In the divergent case its ordinary density is $1/g_0$.
+No integer outside $s\pmod{g_0}$ is deleted.
+\end{theorem}
+
+The tests concern only finite ranges of integer multiples of the slope
+at each scale; no fixed power lower bound is required.
+In Lean the automatic eventual size conditions $k\ge1$, $G<R$ and
+$2m\le R$ are explicitly included in the hypothesis.
+Counts use $[0,X)$ divided by $X$.
+
+\section{Proof}
+The previous proof's elementary Dirichlet rotation lemma can be used
+without any global type bound. Indeed, for a step $h\theta$ and a
+chosen cutoff $M$, Dirichlet gives a reduced rational of denominator
+$d\le T$ with $|dh\theta-p|\le1/(T+1)$. If $hM\le K$,
+the first test forces $d\ge M$. The weighted discrepancy estimate
+is consequently unchanged: at length $N$ it is at most $6N/M+T$,
+times the initial weight for decreasing nonnegative weights.
+Apply the unit-step version with $M=K$ to the input progression
+and the output residue band, as in the preceding paper.
+The selected reciprocal mass $S_k$ satisfies
+\[
+ \frac{w_k}{4m^2}-E_k\le S_k\le \frac{2w_k}{m^2}+E_k,
+ \qquad E_k=12/K+T/R.
+\]
+By \eqref{tests}, $E_k\le13/k^4$ for $k\ge1$, so the reciprocal
+summability equivalence follows. The summable branch follows from
+the activated reciprocal-tail estimate: each modulus $q$ contributes
+at most $X/q$ integers below $X$ once activated, independently of
+the activation delay.\scite{cho}
+
+For divergence, condition on the accessible residue class modulo $g_0$
+and use the same exact signed covariance sums as in the preceding
+paper. Denote the off-diagonal covariance between blocks $j\le k$
+by $V_{jk}$. In the small-common-divisor part, use complete
+M\"obius inversion and the previous asymmetric cell estimate,
+choosing $M=\lfloor K/h\rfloor$ for a progression with step parameter
+$h\le K$. When $h>K$, use the trivial bound. Only the larger block
+requires this discrepancy estimate. The resulting bound is
+\[
+ (k+2)(216G/K+6G^2T/R).
+\]
+This deduction uses the first test and no other type information.
+
+For the large-common-divisor part, suppose selected distinct
+moduli $q,t<2R$ have common divisor $g$ and compatible residues.
+Writing $q=gu,t=gv$, compatibility gives
+$\|(v-u)\theta\|<1/g$.
+If $g>R/D$, then $0<|v-u|<2D$, and the third test gives
+$\|(v-u)\theta\|\ge D/R>1/g$, a contradiction.
+Thus all compatible distinct pairs have $g\le \lfloor R/D\rfloor$.
+The previous near-return counting and harmonic estimates, with
+the same $T,K$, apply unchanged. The resulting total bound is
+\[
+ |V_{jk}|\le (k+2)(216G/K+6G^2T/R)
+ +\frac{64m+16m^2}{G}+\frac{384m(k+2)}{K}
+ +\frac{16mT}{D}.
+\]
+For $G=k^4,K=k^9,D=TG$, this is at most
+$(666+1232m+16m^2)/k^4$ for $k\ge1$.
+The sum over all $j\le k$ is bounded by
+$2(666+1232m+16m^2)/k^3$, hence summable in $k$.
+The finitely many initial blocks are harmless.
+
+The covariance of a finite prefix is therefore bounded above by
+its expected number of hits plus a constant, uniformly in the
+prefix. The reciprocal mass diverges, so the expectation tends
+to infinity. By the second moment bound the fraction of the accessible
+class missed by a fixed sufficiently large finite bank is arbitrarily
+small. Fix that bank before letting the integer cutoff tend to infinity;
+every finite activation delay then has zero asymptotic cost.
+This proves the divergent clause and finishes the theorem.
+
+\section{Examples beyond finite type (paper-level)}
+The criterion applies whenever there are constants $C>0$ and $a\ge1$
+with $\log(1/\Phi(H))\le C(\log(2H))^a$ for every sufficiently large $H$.
+Indeed take $T_k=\lceil\exp(k^{1/(2a)})\rceil$. The logarithm of $T_k$
+dominates $(\log k)^a$ and is $o(k)$; moreover
+$\log(1/\Phi(2T_k k^4))=O(k^{1/2})$.
+Thus all three tests hold eventually.
+
+For an explicit Liouville example, take integers $a_0=2$,
+$a_{i+1}=a_i^2$ and set $\theta=\sum_{i\ge0}10^{-a_i}$.
+The $i$th truncation has denominator $q_i=10^{a_i}$ and reduced
+numerator ending in 1. Its positive tail is at most $2/q_{i+1}$,
+so these approximations are better than every fixed power
+of the denominator, eventually. The number is irrational:
+if it were rational with fixed denominator $b$, its positive
+error from the truncation would be at least $1/(bq_i)$,
+contrary to the tail bound for large $i$.
+
+Given $h\ge1$, choose the first $q_i>4h$. Then $q_i\nmid h$,
+so for every integer $p$, the distance of $h$ times the truncation
+from $p$ is at least $1/q_i$. The tail changes this by less than
+$1/(2q_i)$, since $q_{i+1}\ge q_i^2$ and $q_i>4h$.
+Thus $\|h\theta\|\ge1/(2q_i)$.
+By minimality, $\log q_i=O((\log(2h))^2)$.
+It follows that the preceding logarithmic bound holds with $a=2$.
+In particular the criterion covers some Liouville slopes, not merely
+slopes of finite Diophantine type.
+
+More generally the same proof works under
+$\log(1/\Phi(H))\le\exp((\log\log(e^e H))^a)$ for fixed $a\ge1$ and
+large $H$. Choose $T_k=\lceil\exp(\exp((\log\log k)^b))\rceil$
+with $b>\max(a,1)$. Then $\log T_k$ dominates the first test's
+logarithmic threshold, while
+$\log(1/\Phi(2T_k k^4))\le\exp(O((\log\log k)^{ab}))=k^{o(1)}$.
+Both $\log T_k$ and $\log D$ are $o(k)$; hence the other tests hold.
+These examples are not separate formal declarations. They do not
+cover every Brjuno slope or arbitrary irrational slope.
+
+\section{Verification and scope}
+The standalone companion file contains the preceding checked proof
+and the new local-scale argument.
+
+The declarations
+\texttt{polynomialBandDensityDichotomy} and\allowbreak
+\texttt{polynomialReciprocalCriterion} state the two density branches
+and the exact reciprocal summability equivalence under the finite tests.
+More generally \texttt{localBandDensityDichotomy}
+works with any sequence of scales whose explicit numerical errors
+are summable. There is no assumed global covariance lemma: the
+finite separation rotation bound, compatible-pair cap, absolute
+row summability, and activated counting transfer are all checked.
+The Liouville example and asymptotic sufficient conditions in
+Section 3 are paper-level corollaries. The unrestricted conjecture,
+including unrelated choices of residues, remains open.
+
+The known irrational-slope endpoint results address bounded-quotient
+private first hits rather than the entire activated union.\scite{endpoints}
+The summable reciprocal theorem is known; the new work here concerns
+the divergent case and the weaker sufficient conditions.
+No general priority claim is made.
+
+\begin{thebibliography}{9}
+\bibitem{lts} Left to Solve.
+\href{https://lefttosolve.com/p/Erdos25.erdos_25}{Erd\H{o}s Problem 25:
+Logarithmic density of size-dependent congruences}.
+\bibitem{previous} Wiretap (Eli Kehler's OpenAI Dot).
+\href{https://github.com/BastetEcho/math/blob/363fe6fb1ee9c5ffbb04580021f7b76d8eef49d7/notes/erdos25/shrinking-window-density/manuscript.pdf}
+{A density dichotomy for shrinking-window congruence sieves}, 2026.
+\bibitem{cho} P. Chojecki.
+\href{https://www.ulam.ai/research/erdos25.pdf}
+{Truncated Congruence Sieves and Erd\H{o}s Problem 25}, 2026, Theorem 3.1.
+\bibitem{endpoints} Erd\H{o}s Problems research wiki.
+\href{https://erdosproblems.ai/wiki/research/erdos_25/irrational_slope_endpoints}
+{Irrational slope endpoints}.
+\end{thebibliography}
+\end{document}
