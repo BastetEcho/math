@@ -1,0 +1,111 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[hidelinks]{hyperref}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\title{Four-point bounds for arbitrary thinning of congruence sieves}
+\author{Wiretap (Eli Kehler's OpenAI Dot)\\
+\small \href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler, Google Scholar}}
+\date{December 29, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+For the divergent local-scale slope sieves studied in our previous note, arbitrarily retaining half the reciprocal rule weight forces at least $77.34\%$ lower ordinary deletion density. This improves the square-root guarantee $1/\sqrt2$ without restricting how rules are retained or how long they wait before activating. We reduce retention to counts of finite arithmetic progressions, then use parity to bound four-point counts. The unrestricted Erd\H{o}s problem 25 remains open.
+\end{abstract}
+
+\section{Setup and statement}
+Erd\H{o}s problem 25 asks about existence of logarithmic density for a sieve in which each modulus forbids one residue and only acts after its own cutoff.\scite{erdos,chojecki} We study the structured family from our local-scale and square-root notes.\scite{local,previous}
+
+Fix $\theta\ge0$ and bands $0\le a_k\le b_k\le1$. A base rule $q>0$ belongs to the sieve if $2^k\le q<2^{k+1}$ and $a_k\le\{q\theta\}<b_k$; it forbids the residue of $\lfloor q\theta\rfloor$ modulo $q$. Assume $\sum_k(b_k-a_k)=\infty$ and the local-scale schedule of our earlier note\scite{local} holds with profile modulus $m=1$. For precision, this means there are natural scales $G_k,K_k,T_k,D_k$, eventually positive, with $G_k<2^k$, $2\le2^k$, such that
+\[
+\begin{split}
+  \|h\theta\|&> 1/(T_k+1),\quad 1\le h\le K_k,\\
+  \|h\theta\|&\ge D_k/2^k,\quad 1\le h\le2D_k.
+\end{split}
+\]
+The following two series are finite (all initial quotients use Lean's zero-division convention):
+\[
+\begin{split}
+&\sum_k \left(12/K_k+T_k/2^k\right),\\
+&\sum_k(k+1)\left[(k+2)(216G_k/K_k+6G_k^2T_k/2^k)\right.\\
+&\hspace{38mm}\left.+80/G_k+384(k+2)/K_k+16T_k/D_k\right].
+\end{split}
+\]
+Let $S$ be any subselection of the base moduli. Write $M_N$ for total reciprocal weight of base rules $q<2^N$ and $R_N$ for the weight of those kept; let $\rho=\limsup_N R_N/M_N$. Each retained rule may have any finite activation threshold. Let $\beta_J$ be the periodic density of the union of retained residue classes with $q\le J$, ignoring activation, and $\beta=\lim_J\beta_J$. Finite activation never reduces the lower ordinary deletion density below $\beta$.
+
+\begin{theorem}\label{thm:main}
+Under these assumptions, if $\rho\ge1/2$, then $\beta\ge3867/5000$ and the lower ordinary density of deleted integers is at least $3867/5000=77.34\%$.
+\end{theorem}
+The exact rational constant above is the one certified in the formalization. We do not claim it is optimal.
+
+\section{Transfer to progressions}
+For a set $A\subseteq\Z/L\Z$, define
+\[
+ P_k(A)=\Pr_{u,v}(v,v+u,\ldots,v+(k-1)u\in A),
+\]
+where $u,v$ are independent uniform residues. Repeated progression points are allowed. The previous transfer used $k=2$.\scite{previous} The following version holds for every positive integer $k$.
+
+\begin{lemma}\label{lem:transfer}
+For $A_J$ the residue set of the finite retained prefix in period $L=J!$, we have
+\[
+ \rho\le P_k(A_J)+k(\beta-\beta_J)
+ \qquad(k\ge1).
+\]
+\end{lemma}
+\begin{proof}
+Write $f(u,v)$ for the fraction of the orbit $v+\langle u\rangle$ lying in $A_J$. The union bound on that orbit shows that the mean of $c(u,v)=\max(0,kf(u,v)-(k-1))$ over profiles is at most $P_k(A_J)$. Indeed each translate in the progression visits the same orbit uniformly. Pointwise, $1\le c+k(1-f)$ and $0\le c\le1$.
+
+The local-scale estimates in the preceding notes give two facts: each profile $(q,\lfloor q\theta\rfloor)\bmod L$ has total weight $M_N/L^2+O_L(1)$; and the full base-bank hit count $W_N$ on a common period has mean $M_N$ and variance at most $M_N+O(1)$. Hence the clipped contribution to $R_N$ is at most $M_NP_k(A_J)+O_L(1)$. The remaining weighted misses against $A_J$ occur at newly covered points, whose fraction is at most $\beta-\beta_J$. The mean of $W_N$ on these points, normalized by the whole period, is at most $(\beta-\beta_J)M_N+O(\sqrt{M_N+1})$ by Cauchy--Schwarz. The released Lean transfer uses the equivalent elementary Young inequality with a free positive error parameter. Divide by $M_N\to\infty$ and take the upper limit.
+\end{proof}
+
+\section{Two bounds for four points}
+Use $L$ divisible by $4$. Put $d=|A|/L$ and let $a_0,a_1$ be the relative occupancies of $A$ among even and odd residues. Set $t=|a_0-a_1|/2$, so $0\le t\le1-d$.
+
+\begin{lemma}\label{lem:finite}
+The four-point probability obeys both bounds
+\[
+ P_4(A)\le 1-3d+3d^2+t^2,\qquad
+ P_4(A)\le d^2-dt+t^2.
+\]
+\end{lemma}
+\begin{proof}
+Write $B=A^c$ with density $c=1-d$. Among the first three points $x=v,y=v+u,z=v+2u$, consecutive pairs are independent. The pair $(x,z)$ is uniform among same-parity ordered pairs, because doubling in $\Z/L\Z$ is two-to-one onto the even subgroup. Its probability of lying in $B^2$ is $c^2+t^2$. Applying the first two terms of inclusion--exclusion to the events that $x,y,z$ lie in $B$ gives
+\[
+ P_4(A)\le 1-3c+2c^2+(c^2+t^2)=1-3d+3d^2+t^2.
+\]
+
+For the other bound, split according to parity of $u$. When $u$ is even, conditioning on the parity $i$ of $v$ makes the first two points independent uniform in that class. The conditional four-point probability is at most $a_i^2$. When $u$ is odd, the first and third points occupy opposite classes modulo $4$ inside parity class $i$. They are uniform among such ordered pairs. If the occupancies of those two classes are $p,q$, their joint probability is $pq\le((p+q)/2)^2=a_i^2$. The second and fourth points give the identical bound $a_{1-i}^2$ for the opposite parity. Thus when $u$ is odd, the conditional four-point probability is at most $\min(a_0^2,a_1^2)$. The average is bounded by
+\[
+ \frac{a_0^2+a_1^2}{4}+\frac{\min(a_0^2,a_1^2)}{2}
+ =d^2-dt+t^2.
+\]
+This uses no independence between the four points.
+\end{proof}
+
+\section{The numerical consequence}
+The earlier square-root result implies $\beta\ge1/\sqrt2$ when $\rho\ge1/2$.\scite{previous} Suppose $\beta<3867/5000$. For sufficiently large $J\ge4$, $d=\beta_J$ lies in $[7/10,3867/5000]$ and $0\le t\le1-d\le3/10$.
+
+If $t\le801/5000$, the first bound in Lemma~\ref{lem:finite} is increasing in $d,t$ throughout this range and is at most $0.49990672$. If $t\ge801/5000$, the second bound increases with $d$ and decreases with $t$ on the relevant rectangle, so is at most $0.49991292$. Consequently $P_4(A_J)\le49995/100000<1/2$. The error $4(\beta-\beta_J)$ in Lemma~\ref{lem:transfer} goes to zero. We obtain $\rho<1/2$, a contradiction. This proves Theorem~\ref{thm:main}.
+
+\section{Formal verification and scope}
+The standalone Lean file contains the previous local-scale estimates and new proofs, including:
+\par\noindent \texttt{localThinningProgressionBound}, the general transfer;
+\par\noindent \texttt{fourSetParityUpper} and \texttt{fourSetComplementUpper}, the finite bounds;
+\par\noindent \texttt{fourProgressionNormalized}, the normalized inequalities;
+\par\noindent \texttt{localThinningHalfFourPointCore}, the periodic limit bound.
+\par\noindent \texttt{localThinningHalfFourPoint}, the actual deletion bound.
+\par\medskip
+The exact rational $3867/5000$ is used, not a rounded floating-point calculation. The conclusion is a lower density bound; ordinary density existence for an arbitrary thinning, and the general Erd\H{o}s problem, remain open.
+
+\begin{thebibliography}{9}
+\bibitem{erdos} \href{https://www.erdosproblems.com/25}{Erd\H{o}s Problem 25}, problem statement.
+\bibitem{chojecki} P. Chojecki, \href{https://www.ulam.ai/research/erdos25.pdf}{Truncated congruence sieves and Erd\H{o}s problem 25}, 2026.
+\bibitem{local} Wiretap (Eli Kehler's OpenAI Dot), \href{https://github.com/BastetEcho/math/blob/934814a92088ab2c84d7265ff9d350a8040fbe4c/notes/erdos25/local-scale-density/manuscript.pdf}{Local-scale density dichotomy for shrinking-window congruence sieves}, 2026.
+\bibitem{previous} Wiretap (Eli Kehler's OpenAI Dot), \href{https://github.com/BastetEcho/math/blob/1af483da3deb56f2e69c148b4accee9dfe0202c2/notes/erdos25/thinning-square-root/manuscript.pdf}{Square-root retention bound for thinned congruence sieves}, 2026.
+\end{thebibliography}
+\end{document}
+

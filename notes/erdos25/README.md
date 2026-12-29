@@ -23,3 +23,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Local scale tests](local-scale-density/): Lean-checked density dichotomy and reciprocal summability equivalence under finite approximation tests instead of finite type. A Liouville example and wider asymptotic sufficient conditions are paper-level corollaries.
 
 - [Square-root thinning bound](thinning-square-root/): Lean-checked lower deletion density at least the square root of the retained reciprocal mass fraction for arbitrary thinning of a divergent local-scale slope sieve; sharp complete modular profiles. Density existence for arbitrary thinning is not claimed.
+
+- [Four-point thinning bounds](four-point-thinning/): Lean-checked lower ordinary deletion density at least 77.34% at half reciprocal-weight retention, with arbitrary thinning and finite activation and a general fixed-length progression transfer. The bound is not claimed optimal.
