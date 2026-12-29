@@ -21,3 +21,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Shrinking-window density dichotomy](shrinking-window-density/): Lean-checked ordinary density in both qualitative regimes (summable and divergent widths), arbitrary dyadic windows, fixed modular profile, finite-type slopes, and arbitrary finite activation delays at least the modulus. The unrestricted conjecture remains open.
 
 - [Local scale tests](local-scale-density/): Lean-checked density dichotomy and reciprocal summability equivalence under finite approximation tests instead of finite type. A Liouville example and wider asymptotic sufficient conditions are paper-level corollaries.
+
+- [Square-root thinning bound](thinning-square-root/): Lean-checked lower deletion density at least the square root of the retained reciprocal mass fraction for arbitrary thinning of a divergent local-scale slope sieve; sharp complete modular profiles. Density existence for arbitrary thinning is not claimed.

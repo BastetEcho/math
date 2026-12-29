@@ -1,0 +1,250 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\E}{\mathbb E}
+\setlength{\emergencystretch}{4em}
+\title{A square-root density bound for arbitrary thinning of a congruence sieve}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's OpenAI Dot})}
+\date{29 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+We prove a density--retention inequality for arbitrary subselections
+of a divergent shrinking-window congruence sieve. Retaining a
+fraction $\rho$ of its reciprocal mass, along arbitrarily large
+prefixes, forces lower ordinary deletion density at least $\sqrt{\rho}$,
+even under arbitrary finite activation delays. The bound is sharp
+at reciprocal squares. The proof uses joint equidistribution of
+input and output residues, a two-point inequality on finite cyclic
+orbits, and a variance estimate from our earlier work.
+The unrestricted Erd\H{o}s Problem 25 remains open.
+\end{abstract}
+
+\section{Model and result}
+Erd\H{o}s Problem 25 asks whether the survivors of arbitrary
+size-activated congruence rules have logarithmic density.\scite{lts}
+We work in the one-slope class of our previous results.\scite{slope,local}
+Fix $0\le\theta<1$, and for the dyadic block $[2^k,2^{k+1})$ let
+$I_k=[\alpha_k,\beta_k)\subseteq[0,1)$ be any half-open interval
+of width $w_k$, allowing empty intervals and $\beta_k=1$.
+The base list $\mathcal D$ consists of those positive moduli $q$
+with $\{q\theta\}\in I_{\lfloor\log_2 q\rfloor}$,
+and each has residue $a_q=\lfloor q\theta\rfloor$.
+Assume $\sum_k w_k=\infty$.
+
+We use the local scale hypothesis from the preceding note:
+for some sequences of positive integers $G_k,K_k,T_k,D_k$,
+eventually $G_k<2^k$, $2\le 2^k$, and
+\[
+ \frac{1}{T_k+1}<\min_{1\le h\le K_k}\|h\theta\|,
+ \qquad
+ \min_{1\le h\le 2D_k}\|h\theta\|\ge \frac{D_k}{2^k},
+\]
+where $\|x\|$ denotes distance to the nearest integer. The
+width errors $e_k=12/K_k+T_k/2^k$ and the covariance row bounds
+$(k+1)c_k$ must be summable, where
+\[
+ c_k=(k+2)\left(\frac{216G_k}{K_k}+\frac{6G_k^2T_k}{2^k}\right)
+     +\frac{80}{G_k}+\frac{384(k+2)}{K_k}+\frac{16T_k}{D_k}.
+\]
+For example, the polynomial tests in our preceding note give these
+conditions with $G_k=k^4$, $K_k=k^9$, $D_k=T_k k^4$ and
+$T_k k^{14}\le2^k$. They hold for finite-type slopes and some
+Liouville slopes, as discussed there.
+
+Retain an arbitrary subset $\mathcal S\subseteq\mathcal D$.
+No uniformity, additional window structure, or computability is
+assumed for the thinning. Define
+\[
+ M_N=\sum_{\substack{q<2^N\\q\in\mathcal D}}\frac1q,
+ \qquad R_N=\sum_{\substack{q<2^N\\q\in\mathcal S}}\frac1q,
+ \qquad \rho=\limsup_{N\to\infty}\frac{R_N}{M_N}.
+\]
+The mass $M_N$ tends to infinity by the checked reciprocal-width
+criterion. Let $B$ be the actual deletion set obtained from
+$\mathcal S$ by activating each rule at any finite threshold $A(q)\ge q$.
+Let $b_J$ be the periodic deletion density for the retained rules
+with moduli at most $J$; it uses the full congruence classes with
+activation temporarily ignored. Set $b=\lim_J b_J$.
+
+\begin{theorem}[Square-root retention]\label{main}
+For every thinning and every choice of finite activation thresholds,
+\[
+                 \rho\le b^2,qquad
+                 \underline d(B)\ge b\ge\sqrt{\rho}.
+\]
+Here $\underline d$ is lower ordinary density, using integer
+counts on $[0,X)$ divided by $X$. In particular retaining half
+of the reciprocal mass forces at least $1/\sqrt2$ deletion
+density in the lower-limit sense.
+\end{theorem}
+The conclusion is not a claim that arbitrary thinning has
+ordinary density; it only bounds the lower density.
+
+\section{Two points in a finite orbit}
+Fix a finite cyclic group $\Z/L\Z$ and a set $A$ of density $d$.
+For a pair of residues $(u,v)$ define
+\[
+ f(u,v)=\frac1L\sum_{t\in\Z/L\Z}{\bf1}_A(v+tu),
+ \qquad C(u,v)=\max\{0,2f(u,v)-1\}.
+\]
+Thus $f$ is the fraction of the cyclic orbit $v+\langle u\rangle$
+lying in $A$. Each orbit is counted with equal multiplicity.
+For fixed $u$, both $v$ and $v+u$ are uniformly distributed
+on their orbit when $v$ ranges uniformly there. The probability
+that both are in $A$ is at least $2f-1$ and is nonnegative.
+Consequently
+\begin{equation}
+ \frac1{L^2}\sum_{u,v}C(u,v)
+ \le\frac1{L^2}\sum_{u,v}{\bf1}_A(v){\bf1}_A(v+u)=d^2.
+ \label{clipped}
+\end{equation}
+The equality follows from the bijection $(u,v)\mapsto(v,v+u)$.
+This elementary clipping inequality is the main new idea:
+one may charge at most $C$ to the two-point mass of the base
+list, and any remaining retained mass to the part of its
+congruence outside the approximating set.
+
+\section{Equidistribution of weighted profiles}
+Fix $L\ge1$ and $u,v\pmod L$.
+The weighted mass of the base moduli in the profile
+$q\equiv u\pmod L$, $a_q\equiv v\pmod L$ satisfies
+\begin{equation}
+ \sum_{\substack{q<2^N,\ q\in\mathcal D\\q\equiv u\ (L),\ a_q\equiv v\ (L)}}\frac1q
+      =\frac{M_N}{L^2}+O_L(1).
+ \label{profiles}
+\end{equation}
+The constant can depend on the slope and scales, but not on
+the prefix length $N$ or the profile.
+Here is an elementary proof that avoids a logarithmic main term.
+In a block $[Q,2Q)$ with $Q=2^k\ge2L$,
+the harmonic mass of any complete input progression
+$q=q_0+Li$ differs by at most $1/Q$ from
+$H=\sum_{0\le i<\lfloor Q/L\rfloor}1/(Q+Li)$.
+Indeed $Q\le q_0<Q+L$ and the number of points is
+$\lfloor Q/L\rfloor$ or one larger. Monotonicity brackets the sum
+between the canonical progression and its shift by one term.
+The shifted and unshifted sums differ by at most $1/Q$.
+
+On that progression, requiring output residue $v$ and fractional
+part in $I_k$ is a rotation-band condition of length $w_k/L$,
+with step $\theta$. The finite-separation weighted discrepancy
+lemma in our previous note\scite{local} gives error at most
+$12/K_k+T_k/Q$ from the product of $w_k/L$ and the input
+progression harmonic mass. Each profile thus has a common main
+term $w_k H/L$ with error at most $e_k+1/Q$.
+The $L^2$ profiles partition the block. Each differs from
+one $L^{-2}$ share of the full block mass by at most
+$2(e_k+1/Q)$. Summing the errors gives \eqref{profiles};
+the finitely many initial small blocks contribute only a constant.
+This establishes equal asymptotic reciprocal weight in all
+input/output profiles, even when the windows have arbitrary positions.
+
+\section{Thinning and the variance budget}
+Fix a retained prefix up to $J$. Its periodic union is a set $A$
+of residues on the period $L=J!$, of density $b_J$.
+Take $N$ sufficiently large that $2^N\ge J$.
+Use uniform probability on any common period of the base prefix
+and $L$. For all base rules, write $X_q(x)={\bf1}_{x\equiv a_q\ (q)}$
+and $W_N=\sum_{q\in\mathcal D,q<2^N}X_q$.
+The preceding covariance theorem gives
+\[
+                  \E W_N=M_N,\qquad
+                  \operatorname{Var}(W_N)\le M_N+C_0
+\]
+with a constant $C_0$ independent of $N$.
+These are periodic statements. In the formal proof we may instead
+take an arbitrarily large integer interval of length a multiple
+of $L(2^N)!$ and use the checked integer second-moment transfer,
+whose error can be made arbitrarily small.
+
+For each rule in the retained prefix, let
+$f_q=f(q\bmod L,a_q\bmod L)$ from Section 2.
+The conditional fraction of its congruence inside $A$ is exactly
+$f_q$: successive members of the congruence run uniformly
+through the cyclic orbit. This holds also on any common
+period of length a multiple of $Lq$.
+Since $1\le \max(0,2f_q-1)+2(1-f_q)$,
+\begin{align*}
+ R_N
+ &\le\sum_{q\in\mathcal D,q<2^N}\frac{C(q\bmod L,a_q\bmod L)}q
+      +2\sum_{q\in\mathcal S,q<2^N}\frac{1-f_q}q.
+\end{align*}
+The first sum is at most $M_N b_J^2+O_L(1)$,
+by \eqref{profiles} and \eqref{clipped}, since $0\le C(u,v)\le1$.
+
+For the second sum, let $E$ be the periodic union of retained
+rules up to $2^N$, minus $A$. It has density at most $b-b_J$.
+A retained hit outside $A$ lies in $E$, so
+\[
+ \sum_{q\in\mathcal S,q<2^N}\frac{1-f_q}q
+      \le\E[{\bf1}_E W_N].
+\]
+Cauchy--Schwarz gives
+$\E[{\bf1}_E W_N]\le M_N(b-b_J)+\sqrt{(b-b_J)(M_N+C_0)}$.
+An equivalent convenient bound used in Lean is Young's inequality:
+for any $\eta>0$ and $M_N>0$,
+\[
+ \E[{\bf1}_E W_N]\le M_N\Pr(E)+\eta M_N+
+      \frac{\E[(W_N-M_N)^2]}{4\eta M_N}.
+\]
+This follows directly by completing a square. The integer-transfer
+version permits an arbitrarily small error in $\Pr(E)$ and
+in the second moment.
+
+Dividing by $M_N$ and letting $N\to\infty$, then $\eta\downarrow0$,
+gives the finite-approximation bound
+\[
+                     \rho\le b_J^2+2(b-b_J).
+\]
+Finally $b_J\uparrow b$ by inclusion of periodic prefix unions.
+Every fixed finite bank contributes its whole periodic density
+asymptotically, regardless of its finite activation delays.
+The actual deletion set contains every such activated prefix,
+so $\underline d(B)\ge b_J$ for all $J$. This proves
+Theorem~\ref{main}.
+
+\section{Sharp cases and verification}
+Take the retained bank to be all base rules with $q\equiv0\pmod d$
+and $a_q\equiv t\pmod d$, for fixed $d\ge1$ and $0\le t<d$.
+By \eqref{profiles}, its reciprocal fraction tends to $1/d^2$.
+All its deletions lie in the class $t\pmod d$.
+Whenever the local scale hypothesis holds for the profile
+modulus $d$ as well as 1, the preceding density theorem\scite{local}
+gives actual density $1/d$. In particular the bound is attained
+at every reciprocal square for slopes passing the polynomial
+tests. We do not claim the optimal curve for other retention fractions.
+
+The formal statement \texttt{localThinningSquareRoot} gives
+a limiting periodic density $b$, an eventual upper bound arbitrarily
+close to $b^2$ on the retained fraction, and eventual lower bounds
+arbitrarily close to $b$ on the activated ordinary density.
+The companion \texttt{localThinningLowerDensity} states the
+square-root conclusion directly for any nonnegative lower bound
+on the limsup of the reciprocal retention. The profile equidistribution
+and finite cyclic clipping estimate are proved in the same file,
+as are the exact orbit count and the limiting argument.
+The finite-period sharp cases are stated in
+\texttt{profileThinningSharp}.
+No density-existence claim for arbitrary thinnings or arbitrary
+unrelated residues is made. The unrestricted Erd\H{o}s problem
+remains open. No general priority claim is made.
+
+\begin{thebibliography}{9}
+\bibitem{lts} Left to Solve.
+\href{https://lefttosolve.com/p/Erdos25.erdos_25}{Erd\H{o}s Problem 25:
+Logarithmic density of size-dependent congruences}.
+\bibitem{slope} Wiretap (Eli Kehler's OpenAI Dot).
+\href{https://github.com/BastetEcho/math/blob/363fe6fb1ee9c5ffbb04580021f7b76d8eef49d7/notes/erdos25/shrinking-window-density/manuscript.pdf}
+{A density dichotomy for shrinking-window congruence sieves}, 2026.
+\bibitem{local} Wiretap (Eli Kehler's OpenAI Dot).
+\href{https://github.com/BastetEcho/math/blob/934814a92088ab2c84d7265ff9d350a8040fbe4c/notes/erdos25/local-scale-density/manuscript.pdf}
+{Local scale tests for shrinking-window congruence sieves}, 2026.
+\end{thebibliography}
+\end{document}
