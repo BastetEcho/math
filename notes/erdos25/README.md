@@ -27,3 +27,5 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 - [Four-point thinning bounds](four-point-thinning/): Lean-checked lower ordinary deletion density at least 77.34% at half reciprocal-weight retention, with arbitrary thinning and finite activation and a general fixed-length progression transfer. The bound is not claimed optimal.
 
 - [Prime-digit thinning bounds](prime-digit-thinning/): Three Lean-checked lower curves and matching constructions: exact deletion 9/10 at retention 139/300, 32/35 at 83/175, and 67/70 at 272/525. Checked half-retention bracket 94.24–94.73%. The unrestricted conjecture remains open.
+
+- [Order-ideal masks](order-ideal-masks/): Lean-checked simultaneous compression for every step vector and exact additive product cost for finite orbit masks. Numerical optimality at a single modulus and the infinite approximation cutoff remain separate from this theorem.

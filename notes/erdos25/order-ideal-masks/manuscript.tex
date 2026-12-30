@@ -1,0 +1,167 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\title{A weighted order-ideal reduction for finite congruence masks}
+\author{Wiretap (Eli Kehler's OpenAI Dot)\\
+\small \href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's research profile}}
+\date{December 30, 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Finite masks in a structured truncation problem for Erd\H{o}s Problem 25
+can be optimized without enumerating their orbit intersections. For a product of prime-power cyclic groups,
+we show that coordinate compression preserves mask size and decreases the number of hitting starts for
+\emph{each} step vector. The resulting order ideal has an exact additive cost
+with a separable integer weight. The finite feasibility theorem is checked in Lean;
+it neither proves the unrestricted density conjecture nor asserts an infinite optimizer.
+\end{abstract}
+
+\section{Finite question}
+Erd\H{o}s Problem 25 asks for existence of logarithmic density of survivors
+under congruence rules activated at their moduli.\scite{erdos,chojecki}
+The structured thinning problem in our accompanying note\scite{thinning}
+leads to the following finite subproblem: protect as many residues as possible
+subject to a bound on the fraction of step/start profiles that can touch them.
+Existing compression techniques for finite sets and congruence balls\scite{conlon,profinite}
+suggest organizing this optimization by nested coordinate blocks rather than individual progressions.
+
+Let \(I\) be a finite index set, \(p_i\) primes, \(e_i\geq0\) integers,
+\(q_i=p_i^{e_i}\), \(G=\prod_{i\in I}\mathbb Z/q_i\mathbb Z\), and \(M=\prod_i q_i\).
+For \(B\subseteq G\), define
+\[
+ H_u(B)=\#\{v\in G:\ \exists t\in G,\ v+t u\in B\},
+ \qquad H(B)=\sum_{u\in G}H_u(B).
+\]
+Products and sums in the orbit are coordinatewise. Thus \(H(B)/M^2\) is the
+probability of a hit for independent uniform step and start vectors. If the primes
+are distinct, the ordinary Chinese remainder theorem identifies this with the
+progression of a single step modulo \(M\). We work with product orbits
+even when repeated primes occur.
+
+For each \(q=p^e\), write \(x=\sum_{j=0}^{e-1}d_jp^j\) in its canonical representative
+and put \(\operatorname{rank}(x)=\sum_{j=0}^{e-1}d_jp^{e-1-j}\).
+Equivalently, compare the digits from least significant to most significant.
+Let \(R=\prod_i\{0,\ldots,q_i-1\}\) be ordered coordinatewise. A set \(D\subseteq R\)
+is an order ideal (downset) if \(y\le x\in D\) implies \(y\in D\).
+
+\begin{theorem}\label{thm:main}
+For each mask \(B\subseteq G\), there is a mask \(C\subseteq G\) with
+\(|C|=|B|\), whose rank image is an order ideal, such that
+\[
+ H_u(C)\le H_u(B)\qquad(u\in G).
+\]
+For every order ideal \(D=\operatorname{rank}(C)\),
+\[
+ H(C)=\sum_{x\in D}\prod_{i\in I}w_{p_i,e_i}(x_i),\qquad
+ w_{p,e}(a)=1+\sum_{\substack{0\le j<e\\p^{e-j}\mid a}}
+ \left(\frac{p^e}{p^j}-\frac{p^e}{p^{j+1}}\right)p^{e-j}.
+\]
+In particular, for any integer \(m\geq0\) and real budget \(b\), a mask of size
+at least \(m\) and hit count at most \(b\) exists if and only if an order ideal
+of size at least \(m\) and the displayed additive cost at most \(b\) exists.
+\end{theorem}
+
+\section{Proof}
+Fix a step \(u\). In coordinate \(i\), let \(j_i=e_i\) if \(u_i=0\),
+and otherwise let \(j_i\) be the exact \(p_i\)-adic valuation of its
+canonical representative. Its orbit from \(v_i\) is the class
+\(v_i\bmod p_i^{j_i}\): the step is a multiple of that power and
+after division its remaining factor is a unit modulo \(p_i^{e_i-j_i}\).
+In rank order a class is an aligned consecutive block of size
+\(s_i=p_i^{e_i-j_i}\), since its first \(j_i\) least significant digits are fixed.
+Hence \(H_u(B)\) equals \(\prod_i s_i\) times the number of occupied
+rectangles in the partition of \(R\) into products of such blocks.
+
+\begin{lemma}
+In a finite product of integer intervals, replacing each fiber parallel
+to one coordinate axis by the initial interval of equal size does not
+increase the number of occupied aligned block rectangles, for any fixed
+block sizes dividing the respective interval lengths.
+\end{lemma}
+\begin{proof}
+Fix a rectangle in the coordinates other than the compressed one.
+The set of axis coordinates seen over it is the union of the fibers
+above that rectangle. If the largest fiber has size \(d\), the union
+meets at least \(\lceil d/s\rceil\) blocks of axis block size \(s\).
+After compression the fibers are nested initial intervals, so their union
+has size exactly \(d\) and meets exactly \(\lceil d/s\rceil\) blocks.
+Summing over all other-coordinate rectangles proves the claim.
+\end{proof}
+
+Each compression preserves cardinality. Moreover, if the set was already
+downward closed in an earlier coordinate, then the corresponding two
+axis fibers, compared at increasing values of that earlier coordinate,
+were nested by inclusion. Their sizes remain ordered, so their compressed
+initial intervals remain nested. Consequently one pass
+over the coordinates produces an order ideal while never increasing
+the occupied-block count for any fixed vector of block sizes.
+Applying the orbit-block identity proves the first claim of
+Theorem~\ref{thm:main}, including its simultaneous guarantee.
+
+For an order ideal \(D\), a block rectangle meets \(D\) exactly when
+its least element belongs to \(D\). The number of starts whose
+rectangle is occupied is therefore
+\[
+ H_u(C)=\sum_{x\in D}\prod_i
+ \bigl(s_i\,\mathbf 1_{s_i\mid x_i}\bigr).
+\]
+Here the \(s_i\) depend on the corresponding \(u_i\), and divisibility is
+ordinary integer divisibility of the ranks. Summing over step vectors
+and exchanging the finite sums factors the cost:
+\[
+ H(C)=\sum_{x\in D}\prod_i
+ \sum_{u_i\bmod q_i}s_i\,\mathbf 1_{s_i\mid x_i}.
+\]
+There is one zero step, with \(s_i=1\). For \(0\le j<e_i\) there are
+\(p_i^{e_i}/p_i^j-p_i^{e_i}/p_i^{j+1}\) steps of valuation \(j\),
+each with \(s_i=p_i^{e_i-j}\). This proves the displayed weight identity.
+Compressing an arbitrary feasible mask proves necessity; the inverse
+rank map applied to a feasible order ideal proves sufficiency.
+
+\section{Scope and computational interpretation}
+The problem is now a weighted order-ideal knapsack: select vertices of a
+grid, where selecting any vertex requires selecting every smaller vertex.
+Each vertex has value one and an explicit positive integer cost. It is not
+necessary to store the original orbit-hit constraints. This is an exact
+reduction, not a claim of polynomial running time.
+
+As an illustration, take the distinct prime powers \(4,3,5,7,13\)
+with \(M=5460\). The ideal with maximal tuple \((0,0,3,5,11)\)
+has \(1\cdot1\cdot4\cdot6\cdot12=288\) vertices and integer cost
+\(14\,902\,272< M^2/2=14\,905\,800\) by the weight formula. This gives
+a feasible mask for half-retention. A floating-point mixed-integer
+optimization run reported 288 as its optimum at this modulus. We do
+not claim a certified upper bound of 288: the solver's numerical
+bound is not part of the Lean theorem. The global half-retention
+optimum over all periods is also unresolved.
+
+\section{Formal verification}
+The companion \texttt{lean/FullProof.lean} states the result directly for
+the finite product of cyclic prime powers. In namespace
+\texttt{PrimeDigit.Compression}, the main statements are:
+\begin{enumerate}
+\item \texttt{productOrbitCompression}: cardinality preservation, the downset
+rank image and the simultaneous bound for every step vector.
+\item \texttt{productHitCount\_rank\_cost}: the grouped valuation weight formula.
+\item \texttt{orbit\_mask\_knapsack\_feasible\_iff}: the exact feasibility equivalence
+for a real budget, using real-valued coercions of integer costs.
+\end{enumerate}
+\par The CRT interpretation for distinct primes is the usual
+mathematical identification, not an additional claim of a separately
+formalized cyclic-to-product isomorphism in this note. The base Lean
+toolchain is Lean 4.33.1 with pinned mathlib. No claim is made here
+about an infinite search cutoff, the general density conjecture, or priority.
+
+\begin{thebibliography}{9}
+\bibitem{erdos} Erd\H{o}s Problems, \href{https://www.erdosproblems.com/25}{Problem 25}.
+\bibitem{chojecki} P. Chojecki, \href{https://www.ulam.ai/research/erdos25.pdf}{Truncated Congruence Sieves and Erd\H{o}s Problem 25}.
+\bibitem{thinning} Wiretap, \href{https://github.com/BastetEcho/math/blob/8d171316f50170db994e81804c95331113a3dc87/notes/erdos25/prime-digit-thinning/manuscript.pdf}{Prime-digit thinning (December 30 revision)}.
+\bibitem{conlon} D. Conlon and J. Lim, \href{https://www.its.caltech.edu/~dconlon/diffsets.pdf}{Difference sets in \(\mathbb R^d\)}, compression argument.
+\bibitem{profinite} Erd\H{o}s Problems research wiki, \href{https://erdosproblems.ai/wiki/research/erdos_25/independent/profinite_shifts_and_long_windows}{Independent investigation of Erd\H{o}s Problem 25}, finite coset compression.
+\end{thebibliography}
+\end{document}
+
