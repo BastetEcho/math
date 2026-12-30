@@ -10433,3 +10433,2412 @@ theorem localThinningSharpPointLower (θ : ℝ) (a b : ℕ→ℝ) (R : ℕ→Pro
   linarith only [hx,hb]
 #print axioms localThinningSharpPointLower
 end Thinning
+
+
+/-! ## Caps -/
+open Finset Filter Topology
+namespace Thinning
+open ShrinkingBands PrimeDigit
+
+theorem profileSetRetention (θ : ℝ) (a b : ℕ→ℝ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (L : ℕ) [NeZero L] (S : Finset (ZMod L×ZMod L)) :
+    Tendsto (fun n=>retainedMass θ a b (fun q=>orbitProfile L θ q∈S) n/baseMass θ a b n)
+      atTop (𝓝 ((S.card:ℝ)/(L:ℝ)^2)) := by
+  classical
+  have H (z : ZMod L×ZMod L) :
+      Tendsto (fun n=>retainedMass θ a b (fun q=>orbitProfile L θ q=z) n/baseMass θ a b n)
+        atTop (𝓝 (1/(L:ℝ)^2)) := by
+    have H' := profileRetentionRatio θ a b hθ G K T D hsc hi hW L z.1.val z.2.val
+      (NeZero.pos L) (ZMod.val_lt _) (ZMod.val_lt _)
+    have eq (q : ℕ) : orbitProfile L θ q=z ↔ q%L=z.1.val ∧ slopeRemainder θ q%L=z.2.val := by
+      have HH (x : ℕ) (y : ZMod L) : (x:ZMod L)=y ↔ x%L=y.val := by
+        constructor
+        · intro h
+          rw [←h,ZMod.val_natCast]
+        · intro h
+          rw [←ZMod.natCast_zmod_val y,←h,ZMod.natCast_mod]
+      simp [orbitProfile,Prod.ext_iff,HH]
+    simpa only [eq] using H'
+  have H' := tendsto_finsetSum S (fun z hz=>H z)
+  have E (n : ℕ) : retainedMass θ a b (fun q=>orbitProfile L θ q∈S) n/baseMass θ a b n=
+      ∑ z∈S,retainedMass θ a b (fun q=>orbitProfile L θ q=z) n/baseMass θ a b n := by
+    rw [←sum_div]
+    congr 1
+    unfold retainedMass retainedBank
+    simp_rw [sum_filter]
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro q hq
+    by_cases h : orbitProfile L θ q∈S
+    · rw [if_pos h,sum_eq_single (orbitProfile L θ q)]
+      · simp
+      · intro z hz hne
+        rw [if_neg (Ne.symm hne)]
+      · simp [h]
+    · rw [if_neg h]
+      symm
+      apply sum_eq_zero
+      intro z hz
+      have hne : orbitProfile L θ q≠z := by intro he; apply h; rw [he]; exact hz
+      rw [if_neg hne]
+  rw [show (∑ _z∈S, (1/(L:ℝ)^2))=(S.card:ℝ)/(L:ℝ)^2 by simp [div_eq_mul_inv]] at H'
+  exact H'.congr (fun n=>(E n).symm)
+
+noncomputable def avoidProfiles (L : ℕ) [NeZero L] (B : Finset (ZMod L)) :
+    Finset (ZMod L×ZMod L) := univ.filter (fun z=>localHit L B z=false)
+
+theorem avoidProfiles_card (L : ℕ) [NeZero L] (B : Finset (ZMod L)) :
+    (avoidProfiles L B).card=L^2-hitCount L B := by
+  classical
+  have H : avoidProfiles L B=(univ : Finset (ZMod L×ZMod L))\(univ.filter (fun z=>localHit L B z=true)) := by
+    ext z
+    simp [avoidProfiles]
+  rw [H,card_sdiff_of_subset (filter_subset _ _)]
+  simp [hitCount,Fintype.card_prod,ZMod.card,pow_two]
+
+theorem protectedByProfiles (θ : ℝ) (R : ℕ→Prop) (Act : ℕ→ℕ)
+    (L : ℕ) [NeZero L] (B : Finset (ZMod L)) (n : ℕ)
+    (H : deletedBy (fun q=>orbitProfile L θ q∈avoidProfiles L B ∧ R q) (slopeRemainder θ) Act n) :
+    (n:ZMod L)∉B := by
+  obtain ⟨q,hq,_,_,hmod⟩ := H
+  obtain ⟨t,ht⟩ := hmod.symm.dvd
+  intro hn
+  have he : (n:ZMod L)=(slopeRemainder θ q:ZMod L)+(t:ZMod L)*(q:ZMod L) := by
+    have h : (n:ℤ)=(slopeRemainder θ q:ℤ)+t*q := by linarith only [ht]
+    exact_mod_cast congrArg (fun x : ℤ=>(x:ZMod L)) h
+  have J : localHit L B (orbitProfile L θ q)=true := by
+    unfold localHit orbitProfile
+    apply decide_eq_true
+    exact ⟨(t:ZMod L),he ▸ hn⟩
+  have K := (mem_filter.mp hq.1).2
+  rw [J] at K
+  contradiction
+
+theorem profileMaskCap (θ : ℝ) (a b : ℕ→ℝ) (Act : ℕ→ℕ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (L : ℕ) [NeZero L] (B : Finset (ZMod L)) :
+    let R := fun q=>orbitProfile L θ q∈avoidProfiles L B
+    Tendsto (fun n=>retainedMass θ a b R n/baseMass θ a b n) atTop
+      (𝓝 (((avoidProfiles L B).card:ℝ)/(L:ℝ)^2)) ∧
+    (∀ ε>0,∀ᶠ n in atTop,countFraction (deletedBy
+      (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act) n
+        ≤ 1-(B.card:ℝ)/(L:ℝ)+ε) := by
+  classical
+  dsimp only
+  refine ⟨profileSetRetention θ a b hθ G K T D hsc hi hW L (avoidProfiles L B),?_⟩
+  let P := fun n : ℕ=>(n:ZMod L)∉B
+  have hcnt : countPred P L=L-B.card := by
+    have H : countPred (fun n : ℕ=>(n:ZMod L)∈B) L=B.card := by
+      letI : DecidablePred (fun n : ℕ=>(n:ZMod L)∈B) := fun n=>Classical.propDecidable _
+      unfold countPred
+      refine Finset.card_bij (fun x _=>(x:ZMod L)) ?_ ?_ ?_
+      · intro x hx
+        exact (mem_filter.mp hx).2
+      · intro x hx y hy hxy
+        have E := congrArg ZMod.val hxy
+        simpa [ZMod.val_natCast,Nat.mod_eq_of_lt (mem_range.mp (mem_filter.mp hx).1),
+          Nat.mod_eq_of_lt (mem_range.mp (mem_filter.mp hy).1)] using E
+      · intro x hx
+        exact ⟨x.val,mem_filter.mpr ⟨mem_range.mpr (ZMod.val_lt x),by simpa using hx⟩,ZMod.natCast_zmod_val x⟩
+    have H' := countPredPartition (fun n : ℕ=>(n:ZMod L)∈B) (fun _=>True) L (fun _ _=>trivial)
+    have Htrue : countPred (fun _=>True) L=L := by simp [countPred]
+    rw [Htrue,H] at H'
+    simp only [true_and] at H'
+    change countPred P L=L-B.card
+    unfold P
+    omega
+  intro ε hε
+  obtain ⟨N,hN⟩ := exists_nat_gt ((L:ℝ)/ε)
+  filter_upwards [eventually_ge_atTop (max N 1)] with n hn
+  have hn1 : 0<n := by omega
+  have hnR : 0<(n:ℝ) := by exact_mod_cast hn1
+  have H := periodicCountError P n L (NeZero.pos L)
+  have Heq : (fun n=>P (n%L))=P := by funext n; simp [P,ZMod.natCast_mod]
+  rw [Heq,hcnt,Nat.cast_sub (by simpa [ZMod.card] using card_le_univ B)] at H
+  have HD : countPred (deletedBy (fun q=>orbitProfile L θ q∈avoidProfiles L B ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act) n≤countPred P n := by
+    unfold countPred
+    apply card_le_card
+    intro x hx
+    simp only [mem_filter] at hx ⊢
+    exact ⟨hx.1,protectedByProfiles θ _ Act L B x hx.2⟩
+  have hN' : (L:ℝ)≤ε*n := by
+    have H' := (div_lt_iff₀ hε).1 hN
+    have H'' : (N:ℝ)≤n := by exact_mod_cast ((le_max_left N 1).trans hn)
+    nlinarith only [H',mul_le_mul_of_nonneg_left H'' hε.le]
+  unfold countFraction
+  apply (div_le_iff₀ hnR).2
+  have hL : (L:ℝ)≠0 := by exact_mod_cast NeZero.ne L
+  have HR : ((L:ℝ)-(B.card:ℝ))/(L:ℝ)=1-(B.card:ℝ)/(L:ℝ) := by field_simp
+  rw [HR] at H
+  have HD' : (countPred (deletedBy (fun q=>orbitProfile L θ q∈avoidProfiles L B ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act) n:ℝ)≤countPred P n := by exact_mod_cast HD
+  linarith only [(abs_le.mp H).2,HD',hN']
+
+#print axioms profileSetRetention
+#print axioms avoidProfiles_card
+#print axioms protectedByProfiles
+#print axioms profileMaskCap
+end Thinning
+
+
+
+/-! ## Boxes -/
+open Finset Filter Topology
+namespace PrimeDigit
+
+noncomputable def crtBox (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (A : Finset (ZMod m)) (B : Finset (ZMod n)) : Finset (ZMod (m*n)) :=
+  (A.product B).map (ZMod.chineseRemainder h).toEquiv.symm.toEmbedding
+
+theorem crtBox_card (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (A : Finset (ZMod m)) (B : Finset (ZMod n)) :
+    (crtBox m n h A B).card=A.card*B.card := by simp [crtBox]
+
+theorem mem_crtBox (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (A : Finset (ZMod m)) (B : Finset (ZMod n)) (x : ZMod (m*n)) :
+    x∈crtBox m n h A B ↔ (ZMod.chineseRemainder h x).1∈A ∧ (ZMod.chineseRemainder h x).2∈B := by
+  unfold crtBox
+  rw [Finset.mem_map]
+  constructor
+  · rintro ⟨y,hy,he⟩
+    have H : (ZMod.chineseRemainder h) x=y := by
+      rw [←he]; exact (ZMod.chineseRemainder h).apply_symm_apply y
+    simpa [H] using hy
+  · intro hx
+    exact ⟨(ZMod.chineseRemainder h) x,by simpa using hx,(ZMod.chineseRemainder h).symm_apply_apply x⟩
+
+theorem localHit_crtBox (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (A : Finset (ZMod m)) (B : Finset (ZMod n))
+    (u v : ZMod (m*n)) :
+    localHit (m*n) (crtBox m n h A B) (u,v)=true ↔
+      localHit m A (((ZMod.chineseRemainder h) u).1,((ZMod.chineseRemainder h) v).1)=true ∧
+      localHit n B (((ZMod.chineseRemainder h) u).2,((ZMod.chineseRemainder h) v).2)=true := by
+  simp only [localHit,decide_eq_true_eq,Prod.fst,Prod.snd,mem_crtBox,map_add,map_mul]
+  let E := ZMod.chineseRemainder h
+  constructor
+  · rintro ⟨t,ht₁,ht₂⟩
+    exact ⟨⟨(E t).1,ht₁⟩,⟨(E t).2,ht₂⟩⟩
+  · rintro ⟨⟨t,ht⟩,⟨s,hs⟩⟩
+    exact ⟨E.symm (t,s),by simpa [E] using ht,by simpa [E] using hs⟩
+
+theorem hitCount_avg (L : ℕ) [NeZero L] (B : Finset (ZMod L)) :
+    avg (profileUniform L) (fun z=>if localHit L B z=true then 1 else 0)=
+      (hitCount L B:ℝ)/(L:ℝ)^2 := by
+  classical
+  unfold avg profileUniform hitCount
+  simp_rw [one_div,mul_comm ((L:ℝ)^2)⁻¹,←div_eq_mul_inv,←sum_div]
+  congr 1
+  simp
+
+theorem hitCount_crt (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (A : Finset (ZMod m)) (B : Finset (ZMod n)) :
+    hitCount (m*n) (crtBox m n h A B)=hitCount m A*hitCount n B := by
+  classical
+  have H := avg_profile_crt m n h
+    (fun z=>if localHit (m*n) (crtBox m n h A B) z=true then (1:ℝ) else 0)
+  rw [hitCount_avg] at H
+  have E (a : ZMod m×ZMod m) (b : ZMod n×ZMod n) :
+      (if localHit (m*n) (crtBox m n h A B)
+        ((ZMod.chineseRemainder h).symm (a.1,b.1),(ZMod.chineseRemainder h).symm (a.2,b.2))=true
+        then (1:ℝ) else 0)=
+      (if localHit m A a=true then 1 else 0)*(if localHit n B b=true then 1 else 0) := by
+    rw [if_congr (localHit_crtBox m n h A B _ _) rfl rfl]
+    simp only [RingEquiv.apply_symm_apply]
+    rcases a with ⟨a₁,a₂⟩
+    rcases b with ⟨b₁,b₂⟩
+    split_ifs <;> simp_all
+  simp_rw [E,avg_scale,hitCount_avg] at H
+  have hm : (m:ℝ)≠0 := by exact_mod_cast NeZero.ne m
+  have hn : (n:ℝ)≠0 := by exact_mod_cast NeZero.ne n
+  simp_rw [mul_comm (ite _ _ _) (↑(hitCount n B)/(n:ℝ)^2),avg_scale,hitCount_avg] at H
+  push_cast at H
+  field_simp at H
+  have HH : hitCount (m*n) (crtBox m n h A B)=hitCount n B*hitCount m A := by exact_mod_cast H
+  exact HH.trans (Nat.mul_comm _ _)
+
+/-- Assemble exact cardinalities and hit counts without evaluating the large cyclic space. -/
+theorem crtBox_counts (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (A : Finset (ZMod m)) (B : Finset (ZMod n))
+    (a b x y : ℕ) (ha : A.card=a) (hb : B.card=b)
+    (hx : hitCount m A=x) (hy : hitCount n B=y) :
+    (crtBox m n h A B).card=a*b ∧ hitCount (m*n) (crtBox m n h A B)=x*y :=
+  ⟨(crtBox_card m n h A B).trans (by rw [ha,hb]),
+    (hitCount_crt m n h A B).trans (by rw [hx,hy])⟩
+
+noncomputable def box12 : Finset (ZMod 12) := crtBox 4 3 (by decide) {0} {0}
+noncomputable def box60a : Finset (ZMod 60) := crtBox 12 5 (by decide) box12 {0,1,2}
+noncomputable def box60b : Finset (ZMod 60) := crtBox 12 5 (by decide) box12 (univ.erase 0)
+noncomputable def box420 : Finset (ZMod 420) := crtBox 60 7 (by decide) box60a (univ.erase 0)
+noncomputable def box420b : Finset (ZMod 420) := crtBox 60 7 (by decide) box60b (univ.erase 0)
+noncomputable def box5460 : Finset (ZMod 5460) := crtBox 420 13 (by decide) box420b (univ.erase 0)
+
+theorem box12_counts : box12.card=1 ∧ hitCount 12 box12=77 := by
+  obtain ⟨h4,h3,_,_,_⟩ := localBoxCounts
+  exact crtBox_counts 4 3 (by decide) {0} {0} 1 1 11 7 (by simp) (by simp) h4 h3
+
+theorem box60a_counts : box60a.card=3 ∧ hitCount 60 box60a=1771 :=
+  crtBox_counts 12 5 (by decide) box12 {0,1,2} 1 3 77 23
+    box12_counts.1 (by decide) box12_counts.2 sharpBoxCounts.2.2.1
+
+theorem box60b_counts : box60b.card=4 ∧ hitCount 60 box60b=1848 :=
+  crtBox_counts 12 5 (by decide) box12 (univ.erase 0) 1 4 77 24
+    box12_counts.1 (by simp) box12_counts.2 localBoxCounts.2.2.1
+
+theorem box420_counts : box420.card=18 ∧ hitCount 420 box420=85008 :=
+  crtBox_counts 60 7 (by decide) box60a (univ.erase 0) 3 6 1771 48
+    box60a_counts.1 (by simp) box60a_counts.2 sharpBoxCounts.2.2.2
+
+theorem box420b_counts : box420b.card=24 ∧ hitCount 420 box420b=88704 :=
+  crtBox_counts 60 7 (by decide) box60b (univ.erase 0) 4 6 1848 48
+    box60b_counts.1 (by simp) box60b_counts.2 localBoxCounts.2.2.2.1
+
+theorem box5460_counts : box5460.card=288 ∧ hitCount 5460 box5460=14902272 :=
+  crtBox_counts 420 13 (by decide) box420b (univ.erase 0) 24 12 88704 168
+    box420b_counts.1 (by simp) box420b_counts.2 localBoxCounts.2.2.2.2
+
+#print axioms hitCount_crt
+#print axioms box420_counts
+#print axioms box5460_counts
+end PrimeDigit
+
+namespace Thinning
+open ShrinkingBands PrimeDigit
+theorem sharpPointConstruction (θ : ℝ) (a b : ℕ→ℝ) (Act : ℕ→ℕ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j)) :
+    let R := fun q=>orbitProfile 420 θ q∈avoidProfiles 420 box420
+    Tendsto (fun n=>retainedMass θ a b R n/baseMass θ a b n) atTop (𝓝 (272/525:ℝ)) ∧
+    Tendsto (countFraction (deletedBy
+      (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act)) atTop (𝓝 (67/70:ℝ)) := by
+  classical
+  dsimp only
+  obtain ⟨Hret,Hcap⟩ := profileMaskCap θ a b Act hθ G K T D hsc hi hW 420 box420
+  rw [avoidProfiles_card,box420_counts.2,show (((420:ℕ)^2-85008:ℕ):ℝ)/((420:ℕ):ℝ)^2=272/525 by norm_num] at Hret
+  have hr : ∀ δ>0,∃ᶠ n in atTop,(272/525:ℝ)-δ≤
+      retainedMass θ a b (fun q=>orbitProfile 420 θ q∈avoidProfiles 420 box420) n/baseMass θ a b n := by
+    intro δ hd
+    have H := Hret.eventually (Ioi_mem_nhds (show (272/525:ℝ)-δ<272/525 by linarith))
+    exact (H.mono fun n hn=>hn.le).frequently
+  refine ⟨Hret,?_⟩
+  have Hl := localThinningSharpPointLower θ a b _ Act hθ G K T D hsc hi hW hr
+  rw [box420_counts.1] at Hcap
+  apply tendsto_order.2
+  constructor
+  · intro l hl
+    let δ := ((67/70:ℝ)-l)/2
+    have hd : 0<δ := by dsimp [δ]; linarith
+    filter_upwards [Hl δ hd] with n hn
+    dsimp [δ] at hn
+    linarith
+  · intro u hu
+    let δ := (u-(67/70:ℝ))/2
+    have hd : 0<δ := by dsimp [δ]; linarith
+    filter_upwards [Hcap δ hd] with n hn
+    dsimp [δ] at hn
+    linarith
+
+theorem halfPointConstruction (θ : ℝ) (a b : ℕ→ℝ) (Act : ℕ→ℕ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j)) :
+    let R := fun q=>orbitProfile 5460 θ q∈avoidProfiles 5460 box5460
+    Tendsto (fun n=>retainedMass θ a b R n/baseMass θ a b n) atTop (𝓝 (2113/4225:ℝ)) ∧
+    (∀ ε>0,∀ᶠ n in atTop,countFraction (deletedBy
+      (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act) n
+        ≤ (431/455:ℝ)+ε) := by
+  classical
+  dsimp only
+  obtain ⟨Hret,Hcap⟩ := profileMaskCap θ a b Act hθ G K T D hsc hi hW 5460 box5460
+  rw [avoidProfiles_card,box5460_counts.2,show (((5460:ℕ)^2-14902272:ℕ):ℝ)/((5460:ℕ):ℝ)^2=2113/4225 by norm_num] at Hret
+  rw [box5460_counts.1] at Hcap
+  refine ⟨Hret,?_⟩
+  intro ε he
+  filter_upwards [Hcap ε he] with n hn
+  linarith
+#print axioms sharpPointConstruction
+#print axioms halfPointConstruction
+end Thinning
+
+
+
+/-! ## Seventh -/
+open Finset Filter Topology
+namespace PrimeDigit.Seven
+theorem eraseMoment (q A B C r : ℝ)
+    (hq : 0<q) (hq' : q≤1/64)
+    (hA : 0≤A) (hB : 0≤B) (hC : 0≤C)
+    (hB' : B≤A^q)
+    (hr : 0≤r) (hr' : r≤1/11)
+    (hinter : C≤A^(6*q/(1-q))*B^((1-7*q)/(1-q))) :
+    C^(1/7:ℝ) ≤ (1-r)*A^q+r*B := by
+  let b : ℝ := (1-7*q)/(7*(1-q))
+  have hden : 0<1-q := by linarith
+  have hb0 : 0≤b := by dsimp [b]; exact div_nonneg (by linarith) (by positivity)
+  have hb1 : b≤1 := by
+    dsimp [b]
+    apply (div_le_iff₀ (by positivity)).2
+    linarith
+  have hbr : r≤b := by
+    apply hr'.trans
+    dsimp [b]
+    apply (le_div_iff₀ (by positivity)).2
+    linarith
+  have hpow := Real.rpow_le_rpow hC hinter (by norm_num : (0:ℝ)≤1/7)
+  rw [Real.mul_rpow (Real.rpow_nonneg hA _) (Real.rpow_nonneg hB _),
+      ← Real.rpow_mul hA, ← Real.rpow_mul hB] at hpow
+  have haexp : 6*q/(1-q)*(1/7) = q*(1-b) := by
+    dsimp [b]; field_simp <;> ring
+  have hbexp : (1-7*q)/(1-q)*(1/7)=b := by
+    dsimp [b]; field_simp <;> ring
+  rw [haexp,hbexp,Real.rpow_mul hA] at hpow
+  have hmean := Real.geom_mean_le_arith_mean2_weighted (sub_nonneg.mpr hb1) hb0
+    (Real.rpow_nonneg hA q) hB (by ring : 1-b+b=1)
+  exact hpow.trans (hmean.trans (by nlinarith [mul_nonneg (sub_nonneg.mpr hbr) (sub_nonneg.mpr hB')]))
+
+section
+variable {ι κ υ : Type*} [Fintype ι] [Fintype κ] [Fintype υ]
+noncomputable def lp7 (w f : ι → ℝ) : ℝ :=
+  (avg w (fun i => f i ^ (7:ℝ))) ^ (1/7:ℝ)
+
+theorem lp7_nonneg (w f : ι→ℝ) (hw : ∀ i,0≤w i) (hf : ∀ i,0≤f i) : 0≤lp7 w f :=
+  Real.rpow_nonneg (avg_nonneg w _ hw (fun i=>Real.rpow_nonneg (hf i) _)) _
+
+theorem lp7_mono (w f g : ι→ℝ) (hw : ∀ i, 0≤w i) (hf : ∀ i, 0≤f i)
+    (h : ∀ i, f i≤g i) : lp7 w f≤lp7 w g := by
+  unfold lp7
+  apply Real.rpow_le_rpow (avg_nonneg _ _ hw (fun i=>Real.rpow_nonneg (hf i) _))
+  · apply avg_mono _ _ _ hw
+    intro i
+    exact Real.rpow_le_rpow (hf i) (h i) (by norm_num)
+  · norm_num
+
+theorem scaled_power7 (w f : ℝ) (hw : 0≤w) (hf : 0≤f) :
+    (w^(1/7:ℝ)*f)^(7:ℝ)=w*f^(7:ℝ) := by
+  rw [Real.mul_rpow (Real.rpow_nonneg hw _) hf,←Real.rpow_mul hw]
+  norm_num
+
+theorem lp7_add (w f g : ι→ℝ) (hw : ∀ i, 0≤w i) (hf : ∀ i, 0≤f i)
+    (hg : ∀ i, 0≤g i) :
+    lp7 w (fun i => f i+g i) ≤ lp7 w f+lp7 w g := by
+  have H := Real.Lp_add_le_of_nonneg (s:=univ)
+      (f:=fun i => (w i)^(1/7:ℝ)*f i)
+      (g:=fun i => (w i)^(1/7:ℝ)*g i)
+      (p:=7) (by norm_num) (fun i _ => mul_nonneg (Real.rpow_nonneg (hw i) _) (hf i))
+      (fun i _ => mul_nonneg (Real.rpow_nonneg (hw i) _) (hg i))
+  simp only [←mul_add] at H
+  simp only [scaled_power7 _ _ (hw _) (hf _),
+    scaled_power7 _ _ (hw _) (hg _),scaled_power7 _ _ (hw _) (add_nonneg (hf _) (hg _))] at H
+  exact H
+
+theorem lp7_scale (w f : ι→ℝ) (c : ℝ) (hw : ∀ i, 0≤w i)
+    (hf : ∀ i, 0≤f i) (hc : 0≤c) :
+    lp7 w (fun i=>c*f i)=c*lp7 w f := by
+  unfold lp7 avg
+  simp_rw [Real.mul_rpow hc (hf _),←mul_assoc,mul_comm (w _) (c^(7:ℝ)),mul_assoc,←mul_sum]
+  rw [Real.mul_rpow (Real.rpow_nonneg hc _) (by
+    exact sum_nonneg (fun i _=>mul_nonneg (hw i) (Real.rpow_nonneg (hf i) _))),
+    ←Real.rpow_mul hc]
+  norm_num
+
+omit [Fintype κ] in
+theorem lp7_sums (w : ι→ℝ) (f : κ→ι→ℝ) (s : Finset κ)
+    (hw : ∀ i, 0≤w i) (hf : ∀ j i, 0≤f j i) :
+    lp7 w (fun i=>∑ j∈s, f j i)≤∑ j∈s, lp7 w (f j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [lp7,avg,Real.zero_rpow (by norm_num : (7:ℝ)≠0),Real.zero_rpow (by norm_num : (1/7:ℝ)≠0)]
+  | @insert j s hj ih =>
+    simp only [Finset.sum_insert hj]
+    exact (lp7_add w (f j) (fun i=>∑ j∈s,f j i) hw (hf j)
+      (fun i=>Finset.sum_nonneg (fun j _=>hf j i))).trans (add_le_add_right ih _)
+
+theorem lp7_mixed (w : ι→ℝ) (v : κ→ℝ) (f : κ→ι→ℝ)
+    (hw : ∀ i, 0≤w i) (hv : ∀ j, 0≤v j) (hf : ∀ j i, 0≤f j i) :
+    lp7 w (fun i => avg v (fun j=>f j i)) ≤ avg v (fun j=>lp7 w (f j)) := by
+  unfold avg
+  have H := lp7_sums w (fun j i => v j*f j i) univ hw (fun j i=>mul_nonneg (hv j) (hf j i))
+  simpa only [lp7_scale w (f _) (v _) hw (hf _) (hv _)] using H
+
+theorem avg_interpolate (w f : ι→ℝ) (hw : ∀ i,0≤w i) (hs : ∑ i,w i=1)
+    (hf : ∀ i,0≤f i) (q : ℝ) (hq : 0<q) (hq' : q≤1/64) :
+    avg w (fun i=>f i^(7*q)) ≤ (avg w f)^(6*q/(1-q))*
+        (avg w (fun i=>f i^q))^((1-7*q)/(1-q)) := by
+  let A := avg w f
+  let B := avg w (fun i=>f i^q)
+  let a := 6*q/(1-q)
+  let b := (1-7*q)/(1-q)
+  have hden : 0<1-q := by linarith
+  have ha : 0<a := by dsimp [a]; exact div_pos (by positivity) hden
+  have hb : 0<b := by
+    dsimp [b]
+    exact div_pos (by linarith) hden
+  have hab : a+b=1 := by dsimp [a,b]; field_simp; ring
+  have hexp : a+q*b=7*q := by dsimp [a,b]; field_simp; ring
+  have hA : 0≤A := avg_nonneg _ _ hw hf
+  have hB : 0≤B := avg_nonneg _ _ hw (fun i=>Real.rpow_nonneg (hf i) _)
+  by_cases hA0 : A=0
+  · rw [avg_rpow_zero w f hw hf (7*q) (by positivity) hA0]
+    exact mul_nonneg (Real.rpow_nonneg hA _) (Real.rpow_nonneg hB _)
+  have hAp : 0<A := lt_of_le_of_ne hA (Ne.symm hA0)
+  have hBp : 0<B := by
+    by_contra! H
+    have hB0 : B=0 := le_antisymm H hB
+    have H' := avg_rpow_zero w (fun i=>f i^q) hw (fun i=>Real.rpow_nonneg (hf i) _) (1/q) (by positivity) hB0
+    have HR (i : ι) : (f i^q)^(1/q:ℝ)=f i := by
+      rw [←Real.rpow_mul (hf i),show q*(1/q)=1 by field_simp]
+      exact Real.rpow_one _
+    simp_rw [HR] at H'
+    exact hA0 H'
+  let F := fun i => f i/A
+  let G := fun i => f i^q/B
+  have hF : ∀ i,0≤F i := fun i=>div_nonneg (hf i) hA
+  have hG : ∀ i,0≤G i := fun i=>div_nonneg (Real.rpow_nonneg (hf i) _) hB
+  have hFavg : avg w F=1 := by
+    unfold F avg
+    simp_rw [←mul_div_assoc,←sum_div]
+    exact div_self hA0
+  have hGavg : avg w G=1 := by
+    unfold G avg
+    simp_rw [←mul_div_assoc,←sum_div]
+    exact div_self hBp.ne'
+  have H (i : ι) := Real.geom_mean_le_arith_mean2_weighted ha.le hb.le (hF i) (hG i) hab
+  have H' := avg_mono w _ _ hw H
+  rw [avg_add,avg_scale,avg_scale,hFavg,hGavg] at H'
+  simp only [mul_one,hab] at H'
+  have hpoint (i : ι) : f i^(7*q)=(A^a*B^b)*(F i^a*G i^b) := by
+    unfold F G
+    rw [Real.div_rpow (hf i) hA,Real.div_rpow (Real.rpow_nonneg (hf i) _) hB,
+      ←Real.rpow_mul (hf i)]
+    rw [←hexp,Real.rpow_add_of_nonneg (hf i) ha.le (mul_nonneg hq.le hb.le)]
+    field_simp [ne_of_gt (Real.rpow_pos_of_pos hAp a), ne_of_gt (Real.rpow_pos_of_pos hBp b)]
+  rw [show avg w (fun i=>f i^(7*q))=(A^a*B^b)*avg w (fun i=>F i^a*G i^b) by
+    simp_rw [hpoint]; exact avg_scale _ _ _]
+  exact mul_le_of_le_one_right (mul_nonneg (Real.rpow_nonneg hA _) (Real.rpow_nonneg hB _)) H'
+
+theorem lp7_const (w : ι→ℝ) (c : ℝ) (hc : 0≤c) (hs : ∑ i,w i=1) :
+    lp7 w (fun _=>c)=c := by
+  unfold lp7
+  rw [avg_const _ _ hs,←Real.rpow_mul hc]
+  norm_num
+
+theorem tensorMoments (w₁ : ι→ℝ) (w₂ : κ→ℝ) (v : υ→ℝ)
+    (f : ι→κ→ℝ) (g : υ→κ→ℝ) (out : υ→ℝ)
+    (C₁ C₂ e₁ e₂ : ℝ)
+    (hw₁ : ∀ i,0≤w₁ i) (hw₂ : ∀ i,0≤w₂ i) (hv : ∀ j,0≤v j)
+    (hs₂ : ∑ i,w₂ i=1) (hsv : ∑ j,v j=1)
+    (hf : ∀ i k,0≤f i k) (hg : ∀ j k,0≤g j k)
+    (hC₁ : 0≤C₁) (hC₂ : 0≤C₂) (he₁ : 0≤e₁)
+    (h₁ : ∀ k,C₁*lp7 w₁ (fun i=>f i k) ≤ avg v (fun j=>g j k)+e₁)
+    (h₂ : ∀ j,C₂*lp7 w₂ (g j) ≤ out j+e₂) :
+    C₁*C₂*lp7 w₂ (fun k=>lp7 w₁ (fun i=>f i k)) ≤ avg v out+C₂*e₁+e₂ := by
+  have hfn (k : κ) : 0≤lp7 w₁ (fun i=>f i k) := lp7_nonneg _ _ hw₁ (fun i=>hf i k)
+  have hgn (k : κ) : 0≤avg v (fun j=>g j k) := avg_nonneg _ _ hv (fun j=>hg j k)
+  have H := lp7_mono w₂ _ _ hw₂ (fun k=>mul_nonneg hC₁ (hfn k)) h₁
+  rw [lp7_scale _ _ _ hw₂ hfn hC₁] at H
+  have H' := lp7_add w₂ (fun k=>avg v (fun j=>g j k)) (fun _=>e₁) hw₂ hgn (fun _=>he₁)
+  rw [lp7_const _ _ he₁ hs₂] at H'
+  have HM := lp7_mixed w₂ v g hw₂ hv hg
+  have H₁ : C₁*lp7 w₂ (fun k=>lp7 w₁ (fun i=>f i k)) ≤ avg v (fun j=>lp7 w₂ (g j))+e₁ :=
+    H.trans (H'.trans (add_le_add_left HM _))
+  have H₂ := avg_mono v _ _ hv h₂
+  rw [avg_scale,avg_add,avg_const _ _ hsv] at H₂
+  nlinarith only [mul_le_mul_of_nonneg_left H₁ hC₂,H₂]
+
+theorem tailChannelMoment (w : ι→ℝ) (v : υ→ℝ) (K : υ→ι→ℝ)
+    (hidden : Finset υ) (f : ι→ℝ) (q : ℝ)
+    (hw : ∀ i,0≤w i) (hsw : ∑ i,w i=1)
+    (hv : ∀ j,0≤v j) (hsv : ∑ j,v j=1)
+    (hK : ∀ j i,0≤K j i) (hsK : ∀ j,∑ i,K j i=1)
+    (hpres : ∀ i,∑ j,v j*K j i=w i)
+    (hhidden : ∀ j∈hidden,∀ i,K j i=w i)
+    (hprob : 1-1/11≤∑ j∈hidden,v j)
+    (hf : ∀ i,0≤f i) (hq : 0<q) (hq' : q≤1/64) :
+    lp7 w (fun i=>f i^q) ≤ avg v (fun j=>(avg (K j) f)^q) := by
+  classical
+  let A := avg w f
+  let B := avg w (fun i=>f i^q)
+  let C := avg w (fun i=>f i^(7*q))
+  let r := 1-∑ j∈hidden,v j
+  have hr : 0≤r := by
+    unfold r
+    have H := sum_le_sum_of_subset_of_nonneg (subset_univ hidden) (fun j _ _=>hv j)
+    rw [hsv] at H
+    linarith
+  have hr' : r≤1/11 := by dsimp [r]; linarith
+  have HA := avg_nonneg w f hw hf
+  have HB : 0≤B := avg_nonneg w _ hw (fun i=>Real.rpow_nonneg (hf i) q)
+  have HC : 0≤C := avg_nonneg w _ hw (fun i=>Real.rpow_nonneg (hf i) (7*q))
+  have hB' := avg_rpow_jensen w f hw hsw hf q hq.le (by linarith)
+  have H := eraseMoment q A B C r hq hq' HA HB HC hB' hr hr' (avg_interpolate w f hw hsw hf q hq hq')
+  have H' : lp7 w (fun i=>f i^q)=C^(1/7:ℝ) := by
+    unfold lp7 C
+    simp_rw [←Real.rpow_mul (hf _),mul_comm q (7:ℝ)]
+  rw [H']
+  apply H.trans
+  have hprobEq : ∑ j∈hidden,v j=1-r := by dsimp [r]; ring
+  have hprobRem : ∑ j∈univ\hidden,v j=r := by
+    have H := sum_sdiff (subset_univ hidden) (f:=v)
+    rw [hsv] at H
+    dsimp [r]
+    linarith
+  have hsplit : avg v (fun j=>(avg (K j) f)^q)=
+      (∑ j∈hidden,v j*(avg (K j) f)^q)+∑ j∈univ\hidden,v j*(avg (K j) f)^q := by
+    unfold avg
+    rw [←sum_sdiff (subset_univ hidden)]
+    ring
+  rw [hsplit]
+  have hmain : (∑ j∈hidden,v j*(avg (K j) f)^q)=(1-r)*A^q := by
+    calc
+      _ = ∑ j∈hidden,v j*A^q := by
+        apply sum_congr rfl
+        intro j hj
+        have h := funext (hhidden j hj)
+        rw [h]
+      _ = _ := by rw [←sum_mul,hprobEq]
+  rw [hmain]
+  -- For the revealed observations, an upper bound on the total input moment
+  -- is the average moment over all observed fibers by preservation.
+  have hp (j : υ) : avg (K j) (fun i=>f i^q)≤(avg (K j) f)^q :=
+    avg_rpow_jensen _ _ (hK j) (hsK j) hf q hq.le (by linarith)
+  have hpres' : ∑ j,v j*avg (K j) (fun i=>f i^q)=B := by
+    unfold avg B
+    simp_rw [mul_sum,←mul_assoc]
+    rw [sum_comm]
+    simp_rw [←sum_mul,hpres]
+    rfl
+  have hhidden' : ∑ j∈hidden,v j*avg (K j) (fun i=>f i^q)=(1-r)*B := by
+    calc
+      _ = ∑ j∈hidden,v j*B := by
+        apply sum_congr rfl
+        intro j hj
+        rw [funext (hhidden j hj)]
+      _ = _ := by rw [←sum_mul,hprobEq]
+  have hrem' : ∑ j∈univ\hidden,v j*avg (K j) (fun i=>f i^q)=r*B := by
+    have HH := sum_sdiff (subset_univ hidden) (f:=fun j=>v j*avg (K j) (fun i=>f i^q))
+    rw [hpres',hhidden'] at HH
+    linarith
+  have HH := sum_le_sum (s:=univ\hidden) (fun j _=>mul_le_mul_of_nonneg_left (hp j) (hv j))
+  rw [hrem'] at HH
+  linarith
+
+theorem levelMoment (w : ι→ℝ) (v : υ→ℝ) (z : ι→ℝ) (o : υ→ℝ)
+    (m : ℕ) (hm : 0<m) (C e d : ℝ)
+    (hw : ∀ i,0≤w i) (hsw : ∑ i,w i=1)
+    (hv : ∀ j,0≤v j) (hsv : ∑ j,v j=1)
+    (hz : ∀ i,0≤z i) (hz' : ∀ i,z i≤1) (ho : ∀ j,0≤o j)
+    (hC : 0≤C) (he : 0≤e) (hd : 0<d)
+    (G : ℕ→υ→ℝ) (hG : ∀ j y,G j y=0 ∨ G j y=1)
+    (hlevel : ∀ j∈range m,∀ y,G j y=1→(j:ℝ)/(m:ℝ)≤o y/d)
+    (hhigh : ∀ j∈range m, C*lp7 w (fun i=>if (j:ℝ)/(m:ℝ)<z i then 1 else 0)
+      ≤ avg v (G j)+e) :
+    d*C*lp7 w z≤avg v o+d*e+2*d/(m:ℝ) := by
+  classical
+  have hmp : 0<(m:ℝ) := by exact_mod_cast hm
+  let F := fun (j : ℕ) i => if (j:ℝ)/(m:ℝ)<z i then (1:ℝ) else 0
+  let S := fun i=>∑ j∈range m,F j i
+  have hF : ∀ j i,0≤F j i := by intro j i; dsimp [F]; split <;> norm_num
+  have hS : ∀ i,0≤S i := fun i=>sum_nonneg (fun j _=>hF j i)
+  have hS' : ∀ i,z i≤(1/(m:ℝ))*S i := by
+    intro i
+    have HH := levelCount_lower m hm (z i) (hz' i)
+    change (m:ℝ)*z i≤S i at HH
+    field_simp
+    nlinarith
+  have H₁ := lp7_mono w z _ hw hz hS'
+  rw [lp7_scale _ _ _ hw hS (by positivity)] at H₁
+  have HH := lp7_sums w F (range m) hw hF
+  have H₂ := H₁.trans (mul_le_mul_of_nonneg_left HH (by positivity : 0≤1/(m:ℝ)))
+  have Hhigh := sum_le_sum (s:=range m) hhigh
+  change (∑ j∈range m,C*lp7 w (F j))≤∑ j∈range m,(avg v (G j)+e) at Hhigh
+  rw [←mul_sum,sum_add_distrib] at Hhigh
+  simp only [sum_const,card_range,nsmul_eq_mul] at Hhigh
+  have H₃ : C*lp7 w z≤(1/(m:ℝ))*(∑ j∈range m,avg v (G j))+e := by
+    have H₄ := mul_le_mul_of_nonneg_left H₂ hC
+    field_simp at H₄ ⊢
+    nlinarith only [H₄,Hhigh]
+  have hsum (y : υ) : (∑ j∈range m,G j y)≤(m:ℝ)*(o y/d)+2 := by
+    have Hsum : (∑ j∈range m,G j y)≤levelCount m (o y/d+1/(m:ℝ)) := by
+      unfold levelCount
+      apply sum_le_sum
+      intro j hj
+      rcases hG j y with h|h
+      · rw [h]; split <;> norm_num
+      · have H := hlevel j hj y h
+        have H' : (j:ℝ)/(m:ℝ)<o y/d+1/(m:ℝ) := by linarith [show 0<1/(m:ℝ) by positivity]
+        rw [h, if_pos H']
+    have H := Hsum.trans (levelCount_upper m hm _ (add_nonneg (div_nonneg (ho y) hd.le) (by positivity)))
+    have hcancel : (m:ℝ)*(o y/d+1/(m:ℝ))=(m:ℝ)*(o y/d)+1 := by field_simp
+    linarith only [H,hcancel]
+  have Hsum := avg_mono v _ _ hv hsum
+  have Hleft : avg v (fun y=>∑ j∈range m,G j y)=∑ j∈range m,avg v (G j) := by
+    unfold avg; simp_rw [mul_sum]; rw [sum_comm]
+  rw [Hleft,avg_add,avg_const _ _ hsv] at Hsum
+  have Hright : avg v (fun y=>(m:ℝ)*(o y/d))=(m:ℝ)/d*avg v o := by
+    have HH (y : υ) : (m:ℝ)*(o y/d)=((m:ℝ)/d)*o y := by ring
+    simp_rw [HH]
+    exact avg_scale _ _ _
+  rw [Hright] at Hsum
+  have H₄ := mul_le_mul_of_nonneg_left H₃ hd.le
+  have H₅ := mul_le_mul_of_nonneg_left Hsum (show 0≤d/(m:ℝ) by positivity)
+  field_simp at H₄ H₅ ⊢
+  nlinarith only [mul_le_mul_of_nonneg_left H₄ hd.le,H₅]
+
+theorem supportToMoment (w : ι→ℝ) (v : υ→ℝ) (K : υ→ι→ℝ)
+    (f : ι→ℝ) (q δ C e : ℝ) (m : ℕ) (hm : 0<m)
+    (hw : ∀ i,0≤w i) (hsw : ∑ i,w i=1)
+    (hv : ∀ j,0≤v j) (hsv : ∑ j,v j=1)
+    (hK : ∀ j i,0≤K j i)
+    (hf : ∀ i,0≤f i) (hf' : ∀ i,f i≤1)
+    (hq : 0<q) (hδ : 0<δ) (hC : 0≤C) (he : 0≤e)
+    (hhigh : ∀ E : ι→ℝ, (∀ i,E i=0 ∨ E i=1) →
+      C*(avg w E)^(1/7:ℝ) ≤ avg v (fun j=>if δ<avg (K j) E then 1 else 0)+e) :
+    δ^q*C*lp7 w (fun i=>f i^q)≤avg v (fun j=>(avg (K j) f)^q)+δ^q*e+2*δ^q/(m:ℝ) := by
+  classical
+  let z := fun i=>f i^q
+  let o := fun j=>(avg (K j) f)^q
+  let d := δ^q
+  let F := fun (j:ℕ) i=>if (j:ℝ)/(m:ℝ)<z i then (1:ℝ) else 0
+  let G := fun (j:ℕ) y=>if δ<avg (K y) (F j) then (1:ℝ) else 0
+  have hz : ∀ i,0≤z i := fun i=>Real.rpow_nonneg (hf i) _
+  have hz' : ∀ i,z i≤1 := fun i=>by
+    unfold z
+    simpa only [Real.one_rpow] using Real.rpow_le_rpow (hf i) (hf' i) hq.le
+  have ho : ∀ j,0≤o j := fun j=>Real.rpow_nonneg (avg_nonneg _ _ (hK j) hf) _
+  have hd : 0<d := Real.rpow_pos_of_pos hδ _
+  have hG : ∀ j y,G j y=0 ∨ G j y=1 := fun j y=>by unfold G; split <;> simp
+  have hlevel (j : ℕ) (hj : j∈range m) (y : υ) (hh : G j y=1) :
+      (j:ℝ)/(m:ℝ)≤o y/d := by
+    have ht : 0≤(j:ℝ)/(m:ℝ) := by positivity
+    let t := (j:ℝ)/(m:ℝ)
+    have ht' : 0≤t^(1/q:ℝ) := Real.rpow_nonneg ht _
+    have hroot : (t^(1/q:ℝ))^q=t := by
+      rw [←Real.rpow_mul ht,show (1/q)*q=1 by field_simp,Real.rpow_one]
+    have hyy : δ<avg (K y) (F j) := by
+      dsimp [G] at hh
+      split at hh
+      · assumption
+      · norm_num at hh
+    have hlow (i : ι) : t^(1/q:ℝ)*F j i ≤ f i := by
+      unfold F
+      split
+      · have H : t<(f i)^q := by assumption
+        rw [mul_one]
+        apply (Real.rpow_le_rpow_iff ht' (hf i) hq).mp
+        rw [hroot]
+        exact H.le
+      · simp [hf i]
+    have hl := avg_mono (K y) _ f (hK y) hlow
+    rw [avg_scale] at hl
+    have hlo : δ*t^(1/q:ℝ)≤avg (K y) f := by
+      nlinarith only [hl,mul_le_mul_of_nonneg_left hyy.le ht']
+    have HP := Real.rpow_le_rpow (mul_nonneg hδ.le ht') hlo hq.le
+    rw [Real.mul_rpow hδ.le ht',hroot] at HP
+    exact (le_div_iff₀ hd).2 (by simpa [mul_comm] using HP)
+  have hhi (j : ℕ) (_hj : j∈range m) :
+      C*lp7 w (F j)≤avg v (G j)+e := by
+    have H := hhigh (F j) (fun i=>by unfold F; split <;> simp)
+    have HE : lp7 w (F j)=(avg w (F j))^(1/7:ℝ) := by
+      unfold lp7 F
+      simp only [ite_pow,Real.one_rpow,Real.zero_rpow (by norm_num : (7:ℝ)≠0)]
+    rw [HE]
+    exact H
+  exact levelMoment w v z o m hm C e d hw hsw hv hsv hz hz' ho hC he hd G hG hlevel hhi
+
+end
+theorem linearRootBound (A b x y : ℝ) (hA : 0≤A) (hb : 0≤b) (hx : 0≤x)
+    (hy : 0<y) (hxy : x≤y) (hs : 6*b*y≤A) :
+    (A+b*y)*(x/y)^(1/7:ℝ) ≤ A+b*x := by
+  have H := Real.geom_mean_le_arith_mean2_weighted (by norm_num : 0≤(6/7:ℝ))
+    (by norm_num : 0≤(1/7:ℝ)) (by norm_num : 0≤(1:ℝ)) (div_nonneg hx hy.le)
+    (by norm_num : (6/7:ℝ)+1/7=1)
+  simp only [Real.one_rpow,one_mul,mul_one] at H
+  have H' := mul_le_mul_of_nonneg_left H (show 0≤A+b*y by positivity)
+  have H'' : (A+b*y)*(6/7+(1/7)*(x/y)) ≤ A+b*x := by
+    apply (le_of_mul_le_mul_right ?_ hy)
+    have h := mul_nonneg (sub_nonneg.mpr hs) (sub_nonneg.mpr hxy)
+    field_simp
+    nlinarith only [h]
+  exact H'.trans H''
+
+theorem seventhRootCompare (A B x y : ℝ) (hA : 0≤A) (hB : 0≤B)
+    (hx : 0<x) (hy : 0<y) (h : A^7*y≤B^7*x) :
+    A*(y/x)^(1/7:ℝ) ≤ B := by
+  apply (Real.rpow_le_rpow_iff (by positivity) hB (by norm_num : (0:ℝ)<7)).mp
+  rw [Real.mul_rpow hA (Real.rpow_nonneg (div_nonneg hy.le hx.le) _),
+    ←Real.rpow_mul (div_nonneg hy.le hx.le)]
+  norm_num [Real.rpow_natCast] at *
+  rw [←mul_div_assoc]; exact (div_le_iff₀ hx).2 h
+
+theorem rootFromEndpoint (A b x y t h₀ : ℝ) (hA : 0≤A) (hb : 0≤b)
+    (hx : 0≤x) (hy : 0<y) (hxy : x≤y) (hs : 6*b*y≤A)
+    (ht : 0<t) (hh : 0≤h₀) (hc : h₀^7*y ≤ (A+b*y)^7*t) :
+    h₀*(x/t)^(1/7:ℝ) ≤ A+b*x := by
+  have H := seventhRootCompare h₀ (A+b*y) t y hh (by positivity) ht hy hc
+  have H' := mul_le_mul_of_nonneg_right H (Real.rpow_nonneg (div_nonneg hx hy.le) (1/7:ℝ))
+  rw [mul_assoc,←Real.mul_rpow (div_nonneg hy.le ht.le) (div_nonneg hx hy.le)] at H'
+  have he : y/t*(x/y)=x/t := by field_simp
+  rw [he] at H'
+  exact H'.trans (linearRootBound A b x y hA hb hx hy hxy hs)
+
+theorem binaryRoot (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤8)
+    (hxy : x≤(m:ℝ)/8) :
+    (3/4:ℝ)*(x/(1/2))^(1/7:ℝ) ≤ binaryA m+x/16 := by
+  have hy : 0<(m:ℝ)/8 := by positivity
+  have H := rootFromEndpoint (binaryA m) (1/16) x ((m:ℝ)/8) (1/2) (3/4)
+    (by unfold binaryA; positivity) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [binaryA])
+    (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [binaryA])
+  convert H using 1 <;> ring
+
+theorem prime3Root (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤3)
+    (hxy : x≤(m:ℝ)/3) :
+    (7/9:ℝ)*(x/(1/3))^(1/7:ℝ) ≤ primeA 3 m+x/9 := by
+  have hy : 0<(m:ℝ)/3 := by positivity
+  have H := rootFromEndpoint (primeA 3 m) (1/9) x ((m:ℝ)/3) (1/3) (7/9)
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [primeA])
+  convert H using 1 <;> ring
+
+theorem prime5Root (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤5)
+    (hxy : x≤(m:ℝ)/5) :
+    (23/25:ℝ)*(x/(3/5))^(1/7:ℝ) ≤ primeA 5 m+x/25 := by
+  have hy : 0<(m:ℝ)/5 := by positivity
+  have H := rootFromEndpoint (primeA 5 m) (1/25) x ((m:ℝ)/5) (3/5) (23/25)
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [primeA])
+  convert H using 1 <;> ring
+
+theorem prime7Root (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤7)
+    (hxy : x≤(m:ℝ)/7) :
+    (1:ℝ)*(x/1)^(1/7:ℝ) ≤ primeA 7 m+x/49 := by
+  have hy : 0<(m:ℝ)/7 := by positivity
+  have H := rootFromEndpoint (primeA 7 m) (1/49) x ((m:ℝ)/7) 1 (1)
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [primeA])
+  convert H using 1 <;> ring
+
+theorem binaryHigh (e : ℕ) [NeZero (2^e)] (he : 4≤e)
+    (f : ZMod (2^e)→ℝ) (hf : ∀ x,0≤f x) (hf' : ∀ x,f x≤1)
+    (δ y : ℝ) (hδ : 0≤δ) (hy₀ : 0<y) (hy₁ : y≤1)
+    (hy : y≤avg (uniform (2^e)) f-δ) :
+    (3/4:ℝ)*(y/(1/2))^(1/7:ℝ)≤highMean (2^e) f δ := by
+  let m := ⌈8*y⌉₊
+  have hm : 1≤m := Nat.one_le_ceil_iff.2 (by positivity)
+  have hm' : m≤8 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+  have hmy : y≤(m:ℝ)/8 := by
+    have H := Nat.le_ceil (8*y)
+    dsimp [m]; linarith
+  have h₁ : ⌈y⌉₊=1 := by
+    have H : 1≤⌈y⌉₊ := Nat.one_le_ceil_iff.2 hy₀
+    have H' : ⌈y⌉₊≤1 := Nat.ceil_le.2 (by simpa using hy₁)
+    omega
+  have h₂ : (m+3)/4≤⌈2*y⌉₊ := by
+    have H := ceil_scaled 4 2 y
+    change m≤4*⌈2*y⌉₊ at H
+    omega
+  have h₃ : (m+1)/2≤⌈4*y⌉₊ := by
+    have H := ceil_scaled 2 4 y
+    change m≤2*⌈4*y⌉₊ at H
+    omega
+  have H := highMean_levels 2 e 4 (by decide) he f hf hf' δ y hδ hy
+  norm_num [sum_range_succ,h₁] at H
+  have R := binaryRoot y m hy₀.le hm hm' hmy
+  unfold binaryA at R
+  push_cast at R
+  have h₂' : (((m+3)/4:ℕ):ℝ)≤(⌈2*y⌉₊:ℝ) := by exact_mod_cast h₂
+  have h₃' : (((m+1)/2:ℕ):ℝ)≤(⌈4*y⌉₊:ℝ) := by exact_mod_cast h₃
+  dsimp [m] at R h₂' h₃'
+  linarith only [R,H,h₂',h₃']
+theorem primeTail (p e : ℕ) (hp : p.Prime) (hp' : 11≤p)
+    [NeZero (p^(e+1))]
+    (f : ZMod (p^(e+1))→ℝ) (hf : ∀ i,0≤f i)
+    (q : ℝ) (hq : 0<q) (hq' : q≤1/64) :
+    lp7 (uniform (p^(e+1))) (fun i=>f i^q) ≤
+      avg (profileUniform (p^(e+1))) (fun j=>(cyclicAvg (p^(e+1)) f j.1 j.2)^q) := by
+  classical
+  let L := p^(e+1)
+  have hL : 0<L := by dsimp [L]; positivity
+  have Hprob : 1-1/11≤∑ j∈unitProfiles L,profileUniform L j := by
+    simp only [profileUniform,sum_const,nsmul_eq_mul,unitProfiles_card]
+    have hp0 : 0<(p:ℝ) := by positivity
+    have hpR : (11:ℝ)≤p := by exact_mod_cast hp'
+    have heq : ((L.totient*L:ℕ):ℝ)*(1/(L:ℝ)^2)=1-1/(p:ℝ) := by
+      dsimp [L]
+      rw [Nat.totient_prime_pow_succ hp]
+      push_cast
+      rw [Nat.cast_sub hp.one_lt.le,pow_succ (↑p:ℝ) e]
+      field_simp
+      <;> ring
+    rw [heq]
+    have H := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<11) hpR
+    linarith
+  have H := tailChannelMoment (uniform L) (profileUniform L) (orbitK L)
+    (unitProfiles L) f q (fun i=>by unfold uniform; positivity) (uniform_sum L)
+    (fun j=>by unfold profileUniform; positivity) (profileUniform_sum L)
+    (orbitK_nonneg L) (orbitK_normal L) (orbitK_preserve L)
+    (fun j hj i=>orbitK_unit L j (by simpa [unitProfiles] using hj) i) Hprob hf hq hq'
+  simpa only [avg_orbitK] using H
+
+theorem lp7_uniform_crt (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (f : ZMod (m*n)→ℝ) (hf : ∀ x,0≤f x) :
+    let E := ZMod.chineseRemainder h
+    lp7 (uniform (m*n)) f =
+      lp7 (uniform n) (fun y=>lp7 (uniform m) (fun x=> f (E.symm (x,y)))) := by
+  dsimp only
+  unfold lp7
+  rw [avg_uniform_crt m n h,avg_comm]
+  congr 1
+  apply congrArg (avg (uniform n))
+  funext y
+  rw [←Real.rpow_mul (avg_nonneg _ _ (fun i=>by unfold uniform; positivity)
+    (fun i=>Real.rpow_nonneg (hf _) _))]
+  norm_num
+
+def HasMoment (L : ℕ) [NeZero L] (q C e : ℝ) : Prop :=
+  ∀ f : ZMod L→ℝ, (∀ i,0≤f i) → (∀ i,f i≤1) →
+    C*lp7 (uniform L) (fun i=>f i^q)≤
+      avg (profileUniform L) (fun j=>(cyclicAvg L f j.1 j.2)^q)+e
+
+theorem crtMoments (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (q C₁ C₂ e₁ e₂ : ℝ)
+    (hC₁ : 0≤C₁) (hC₂ : 0≤C₂) (he₁ : 0≤e₁)
+    (h₁ : HasMoment m q C₁ e₁) (h₂ : HasMoment n q C₂ e₂) :
+    HasMoment (m*n) q (C₁*C₂) (C₂*e₁+e₂) := by
+  classical
+  intro f hf hf'
+  let E := ZMod.chineseRemainder h
+  let z := fun (x : ZMod m) (y : ZMod n)=> f (E.symm (x,y))^q
+  let G := fun (a : ZMod m×ZMod m) (y : ZMod n)=>
+    cyclicAvg m (fun x=>f (E.symm (x,y))) a.1 a.2
+  let g := fun a y=>G a y^q
+  let o := fun a => avg (profileUniform n) (fun b=>(cyclicAvg n (G a) b.1 b.2)^q)
+  have hG (a : ZMod m×ZMod m) (y : ZMod n) : 0≤G a y :=
+    cyclicAvg_nonneg _ _ (fun x=>hf _) _ _
+  have hG' (a : ZMod m×ZMod m) (y : ZMod n) : G a y≤1 :=
+    cyclicAvg_le_one _ _ (fun x=>hf' _) _ _
+  have H₁ (y : ZMod n) :
+      C₁*lp7 (uniform m) (fun x=>z x y)≤avg (profileUniform m) (fun a=>g a y)+e₁ :=
+    h₁ (fun x=>f (E.symm (x,y))) (fun x=>hf _) (fun x=>hf' _)
+  have H₂ (a : ZMod m×ZMod m) :
+      C₂*lp7 (uniform n) (g a)≤o a+e₂ := h₂ (G a) (hG a) (hG' a)
+  have H := tensorMoments (uniform m) (uniform n) (profileUniform m)
+    z g o C₁ C₂ e₁ e₂
+    (fun i=>by unfold uniform; positivity) (fun i=>by unfold uniform; positivity)
+    (fun j=>by unfold profileUniform; positivity)
+    (uniform_sum n) (profileUniform_sum m)
+    (fun i k=>Real.rpow_nonneg (hf _) _) (fun j k=>Real.rpow_nonneg (hG j k) _)
+    hC₁ hC₂ he₁ H₁ H₂
+  have HL : lp7 (uniform (m*n)) (fun i=>f i^q)=
+       lp7 (uniform n) (fun y=>lp7 (uniform m) (fun x=>z x y)) :=
+    lp7_uniform_crt m n h _ (fun i=>Real.rpow_nonneg (hf i) _)
+  have HR : avg (profileUniform (m*n)) (fun j=>(cyclicAvg (m*n) f j.1 j.2)^q)
+      = avg (profileUniform m) o := by
+    rw [avg_profile_crt m n h]
+    apply congrArg (avg (profileUniform m))
+    funext a
+    unfold o
+    apply congrArg (avg (profileUniform n))
+    funext b
+    rw [cyclicAvg_crt_comm m n h]
+    dsimp [E,G]
+    simp
+  rw [HL,HR]
+  linarith only [H]
+
+theorem momentOne (q : ℝ) : HasMoment 1 q 1 0 := by
+  intro f hf hf'
+  have he (i : ZMod 1) : i=0 := Subsingleton.elim _ _
+  have he' (j : ZMod 1×ZMod 1) : j=(0,0) := Subsingleton.elim _ _
+  unfold lp7 avg uniform profileUniform cyclicAvg
+  simp only [he,he']
+  simp only [Nat.cast_one,one_pow,div_one,one_mul,add_zero,zero_mul,sum_const,card_univ,
+    ZMod.card,Fintype.card_prod,one_nsmul,Nat.one_mul]
+  rw [←Real.rpow_mul (Real.rpow_nonneg (hf 0) _)]
+  norm_num
+
+theorem allTail (L : ℕ) [NeZero L] (q : ℝ) (hq : 0<q) (hq' : q≤1/64)
+    (hL : ∀ p, p.Prime → p∣L → 11≤p) :
+    HasMoment L q 1 0 := by
+  let M : ℕ→Prop := fun n=>∀ hn : n≠0,
+    (∀ p, p.Prime→p∣n→11≤p) → @HasMoment n ⟨hn⟩ q 1 0
+  have H (n : ℕ) : M n := by
+    apply Nat.recOnPosPrimePosCoprime (motive:=M) ?_ ?_ ?_ ?_ n
+    · intro p e hp he hpn H
+      obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero he.ne'
+      letI : NeZero (p^(k+1)) := ⟨hpn⟩
+      have hp' := H p hp (by exact dvd_pow_self p (Nat.succ_ne_zero k))
+      intro f hf hf'
+      simpa using primeTail p k hp hp' f hf q hq hq'
+    · intro hn
+      exact (hn rfl).elim
+    · intro hn H
+      exact momentOne q
+    · intro a b ha hb hab hA hB hAB H
+      letI : NeZero a := ⟨by omega⟩
+      letI : NeZero b := ⟨by omega⟩
+      letI : NeZero (a*b) := ⟨hAB⟩
+      have HA := hA (NeZero.ne a) (fun p hp hpa=>H p hp (hpa.trans (dvd_mul_right a b)))
+      have HB := hB (NeZero.ne b) (fun p hp hpb=>H p hp (hpb.trans (dvd_mul_left b a)))
+      simpa using crtMoments a b hab q 1 1 0 0 (by norm_num) (by norm_num) (by norm_num) HA HB
+  exact H L (NeZero.ne L) hL
+
+noncomputable def smallMass (p : ℕ) : ℝ :=
+  if p=2 then 1/2 else if p=3 then 1/3 else if p=5 then 3/5 else 1
+
+noncomputable def smallHit (p : ℕ) : ℝ :=
+  if p=2 then 3/4 else if p=3 then 7/9 else if p=5 then 23/25 else 1
+
+noncomputable def smallC (p : ℕ) : ℝ := smallHit p*(1/smallMass p)^(1/7:ℝ)
+
+theorem smallMass_pos (p : ℕ) : 0<smallMass p := by
+  unfold smallMass; split <;> norm_num <;> split <;> norm_num <;> split <;> norm_num
+
+theorem smallC_nonneg (p : ℕ) : 0≤smallC p := by
+  unfold smallC
+  apply mul_nonneg
+  · unfold smallHit; split <;> norm_num <;> split <;> norm_num <;> split <;> norm_num
+  · exact Real.rpow_nonneg (by positivity [smallMass_pos p]) _
+
+theorem smallHigh (p e : ℕ) [NeZero (p^e)] (hp : p=2∨p=3∨p=5∨p=7) (he : 4≤e)
+    (f : ZMod (p^e)→ℝ) (hf : ∀ x,0≤f x) (hf' : ∀ x,f x≤1)
+    (δ y : ℝ) (hδ : 0≤δ) (hy₀ : 0<y) (hy₁ : y≤1)
+    (hy : y≤avg (uniform (p^e)) f-δ) :
+    smallC p*y^(1/7:ℝ)≤highMean (p^e) f δ := by
+  unfold smallC
+  rw [mul_assoc,←Real.mul_rpow (by positivity [smallMass_pos p]) hy₀.le]
+  rw [one_div_mul_eq_div]
+  rcases hp with rfl|rfl|rfl|rfl
+  · simpa [smallMass,smallHit] using binaryHigh e he f hf hf' δ y hδ hy₀ hy₁ hy
+  · have H := oddHigh 3 e (by decide) (by omega) f hf hf' δ y hδ hy₀ hy₁ hy
+    norm_num at H
+    have hm : 1≤⌈3*y⌉₊ := Nat.one_le_ceil_iff.2 (by positivity)
+    have hm' : ⌈3*y⌉₊≤3 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+    have hy' : y≤(⌈3*y⌉₊:ℝ)/3 := by linarith only [Nat.le_ceil (3*y)]
+    exact (by simpa [smallMass,smallHit] using (prime3Root y _ hy₀.le hm hm' hy').trans H)
+  · have H := oddHigh 5 e (by decide) (by omega) f hf hf' δ y hδ hy₀ hy₁ hy
+    norm_num at H
+    have hm : 1≤⌈5*y⌉₊ := Nat.one_le_ceil_iff.2 (by positivity)
+    have hm' : ⌈5*y⌉₊≤5 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+    have hy' : y≤(⌈5*y⌉₊:ℝ)/5 := by linarith only [Nat.le_ceil (5*y)]
+    exact (by simpa [smallMass,smallHit] using (prime5Root y _ hy₀.le hm hm' hy').trans H)
+  · have H := oddHigh 7 e (by decide) (by omega) f hf hf' δ y hδ hy₀ hy₁ hy
+    norm_num at H
+    have hm : 1≤⌈7*y⌉₊ := Nat.one_le_ceil_iff.2 (by positivity)
+    have hm' : ⌈7*y⌉₊≤7 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+    have hy' : y≤(⌈7*y⌉₊:ℝ)/7 := by linarith only [Nat.le_ceil (7*y)]
+    exact (by simpa [smallMass,smallHit] using (prime7Root y _ hy₀.le hm hm' hy').trans H)
+
+theorem robustHigh (p e : ℕ) [NeZero (p^e)] (hp : p=2∨p=3∨p=5∨p=7) (he : 4≤e)
+    (f : ZMod (p^e)→ℝ) (hf : ∀ x,0≤f x) (hf' : ∀ x,f x≤1)
+    (δ : ℝ) (hδ : 0≤δ) :
+    smallC p*(avg (uniform (p^e)) f)^(1/7:ℝ)≤
+      highMean (p^e) f δ+smallC p*δ^(1/7:ℝ) := by
+  let x := avg (uniform (p^e)) f
+  have hx : 0≤x := avg_nonneg _ _ (fun i=>by unfold uniform; positivity) hf
+  have hx' : x≤1 := by
+    have H := avg_mono (uniform (p^e)) f (fun _=>1) (fun i=>by unfold uniform; positivity) hf'
+    rw [avg_const _ _ (uniform_sum (p^e))] at H
+    exact H
+  change smallC p*x^(1/7:ℝ)≤_
+  by_cases h : x≤δ
+  · have H := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hx h (by norm_num : 0≤(1/7:ℝ))) (smallC_nonneg p)
+    linarith only [H,highMean_nonneg (p^e) f δ]
+  · have hxy : 0<x-δ := by linarith
+    have H := smallHigh p e hp he f hf hf' δ (x-δ) hδ hxy (by linarith) (by rfl)
+    have R := Real.rpow_add_le_add_rpow hxy.le hδ (by norm_num : 0≤(1/7:ℝ)) (by norm_num : (1/7:ℝ)≤1)
+    rw [sub_add_cancel] at R
+    have HR := mul_le_mul_of_nonneg_left R (smallC_nonneg p)
+    linarith only [HR,H]
+
+noncomputable def momentC (p : ℕ) (δ q : ℝ) : ℝ := δ^q*smallC p
+
+noncomputable def momentE (p : ℕ) (δ q : ℝ) (m : ℕ) : ℝ :=
+  δ^q*(smallC p*δ^(1/7:ℝ))+2*δ^q/(m:ℝ)
+
+theorem smallMoment (p e : ℕ) [NeZero (p^e)] (hp : p=2∨p=3∨p=5∨p=7) (he : 4≤e)
+    (δ q : ℝ) (hδ : 0<δ) (hq : 0<q) (m : ℕ) (hm : 0<m) :
+    HasMoment (p^e) q (momentC p δ q) (momentE p δ q m) := by
+  intro f hf hf'
+  have H := supportToMoment (uniform (p^e)) (profileUniform (p^e)) (orbitK (p^e))
+    f q δ (smallC p) (smallC p*δ^(1/7:ℝ)) m hm
+    (fun i=>by unfold uniform; positivity) (uniform_sum _)
+    (fun j=>by unfold profileUniform; positivity) (profileUniform_sum _)
+    (orbitK_nonneg _) hf hf' hq hδ (smallC_nonneg p)
+    (mul_nonneg (smallC_nonneg p) (Real.rpow_nonneg hδ.le _))
+    (fun E hE=>by
+      have H' := robustHigh p e hp he E
+        (fun i=>by rcases hE i with h|h <;> simp [h])
+        (fun i=>by rcases hE i with h|h <;> simp [h])
+        δ hδ.le
+      simpa [highMean,avg_orbitK] using H')
+  simp only [avg_orbitK] at H
+  unfold momentC momentE
+  linarith only [H]
+
+theorem momentC_nonneg (p : ℕ) (δ q : ℝ) (hδ : 0≤δ) : 0≤momentC p δ q :=
+  mul_nonneg (Real.rpow_nonneg hδ _) (smallC_nonneg p)
+
+theorem momentE_nonneg (p : ℕ) (δ q : ℝ) (hδ : 0≤δ) (m : ℕ) : 0≤momentE p δ q m := by
+  unfold momentE
+  positivity [smallC_nonneg p,Real.rpow_nonneg hδ q,Real.rpow_nonneg hδ (1/7:ℝ)]
+
+theorem attachSmall (n p : ℕ) [NeZero n] (hp : p.Prime)
+    (hp' : p=2∨p=3∨p=5∨p=7) (he : 4≤n.factorization p)
+    (δ q : ℝ) (hδ : 0<δ) (hq : 0<q) (m : ℕ) (hm : 0<m)
+    (C E : ℝ) (hC : 0≤C)
+    (H : @HasMoment (ordCompl[p] n) ⟨(Nat.ordCompl_pos p (NeZero.ne n)).ne'⟩ q C E) :
+    HasMoment n q (momentC p δ q*C) (C*momentE p δ q m+E) := by
+  let e := n.factorization p
+  let M := ordCompl[p] n
+  have hp0 : 0<p := hp.pos
+  letI : NeZero (p^e) := ⟨by positivity⟩
+  letI : NeZero M := ⟨(Nat.ordCompl_pos p (NeZero.ne n)).ne'⟩
+  letI : NeZero (p^e*M) := ⟨mul_ne_zero (NeZero.ne _) (NeZero.ne _)⟩
+  have hc : (p^e).Coprime M := (Nat.coprime_ordCompl hp (NeZero.ne n)).pow_left _
+  have H₁ := smallMoment p e hp' he δ q hδ hq m hm
+  have H₂ := crtMoments (p^e) M hc q (momentC p δ q) C (momentE p δ q m) E
+    (momentC_nonneg p δ q hδ.le) hC (momentE_nonneg p δ q hδ.le m) H₁ H
+  have heq : p^e*M=n := Nat.ordProj_mul_ordCompl_eq_self n p
+  simpa only [heq] using H₂
+
+noncomputable def combinedC (δ q : ℝ) : ℝ :=
+  momentC 2 δ q*(momentC 3 δ q*(momentC 5 δ q*momentC 7 δ q))
+
+noncomputable def combinedE (δ q : ℝ) (m : ℕ) : ℝ :=
+  (momentC 3 δ q*(momentC 5 δ q*momentC 7 δ q))*momentE 2 δ q m+
+  ((momentC 5 δ q*momentC 7 δ q)*momentE 3 δ q m+
+  (momentC 7 δ q*momentE 5 δ q m+momentE 7 δ q m))
+
+theorem combinedMoment (n : ℕ) [NeZero n]
+    (h2 : 4≤n.factorization 2) (h3 : 4≤n.factorization 3)
+    (h5 : 4≤n.factorization 5) (h7 : 4≤n.factorization 7)
+    (δ q : ℝ) (hδ : 0<δ) (hq : 0<q) (hq' : q≤1/64) (m : ℕ) (hm : 0<m) :
+    HasMoment n q (combinedC δ q) (combinedE δ q m) := by
+  let n₂ := ordCompl[2] n
+  letI : NeZero n₂ := ⟨(Nat.ordCompl_pos 2 (NeZero.ne n)).ne'⟩
+  let n₃ := ordCompl[3] n₂
+  letI : NeZero n₃ := ⟨(Nat.ordCompl_pos 3 (NeZero.ne n₂)).ne'⟩
+  let n₅ := ordCompl[5] n₃
+  letI : NeZero n₅ := ⟨(Nat.ordCompl_pos 5 (NeZero.ne n₃)).ne'⟩
+  let n₇ := ordCompl[7] n₅
+  letI : NeZero n₇ := ⟨(Nat.ordCompl_pos 7 (NeZero.ne n₅)).ne'⟩
+  have hF2 : n₂.factorization = n.factorization.erase 2 := Nat.factorization_ordCompl n 2
+  have hF3 : n₃.factorization = n₂.factorization.erase 3 := Nat.factorization_ordCompl n₂ 3
+  have hF5 : n₅.factorization = n₃.factorization.erase 5 := Nat.factorization_ordCompl n₃ 5
+  have hF7 : n₇.factorization = n₅.factorization.erase 7 := Nat.factorization_ordCompl n₅ 7
+  have Htail : ∀ p, p.Prime→p∣n₇→11≤p := by
+    intro p hp hd
+    by_contra h
+    have hp' : 2≤p := hp.two_le
+    have hp'' : p=2∨p=3∨p=5∨p=7 := by
+      interval_cases p <;> first | decide | (exfalso; exact (by decide : ¬Nat.Prime _) hp)
+    have H := (Nat.Prime.dvd_iff_one_le_factorization hp (NeZero.ne n₇)).mp hd
+    rcases hp'' with rfl|rfl|rfl|rfl <;> simp [hF7,hF5,hF3,hF2,Finsupp.erase_apply] at H
+  have H := allTail n₇ q hq hq' Htail
+  have Cpos (p : ℕ) : 0≤momentC p δ q := momentC_nonneg p δ q hδ.le
+  have H7 := attachSmall n₅ 7 (by decide) (by decide)
+    (by simpa [hF5,hF3,hF2,Finsupp.erase_apply] using h7)
+    δ q hδ hq m hm 1 0 (by norm_num) H
+  simp only [mul_one,one_mul,add_zero] at H7
+  have H5 := attachSmall n₃ 5 (by decide) (by decide)
+    (by simpa [hF3,hF2,Finsupp.erase_apply] using h5)
+    δ q hδ hq m hm _ _ (Cpos 7) H7
+  have H3 := attachSmall n₂ 3 (by decide) (by decide)
+    (by simpa [hF2,Finsupp.erase_apply] using h3)
+    δ q hδ hq m hm _ _ (mul_nonneg (Cpos 5) (Cpos 7)) H5
+  have H2 := attachSmall n 2 (by decide) (by decide) h2 δ q hδ hq m hm _ _
+    (mul_nonneg (Cpos 3) (mul_nonneg (Cpos 5) (Cpos 7))) H3
+  exact H2
+
+noncomputable def idealC : ℝ := smallC 2*(smallC 3*(smallC 5*smallC 7))
+
+theorem momentC_limit (p : ℕ) :
+    Tendsto (fun n=>momentC p (seqδ n) (seqq n)) atTop (𝓝 (smallC p)) := by
+  simpa [momentC] using seq_power_limit.mul (tendsto_const_nhds (x:=smallC p))
+
+theorem momentE_limit (p : ℕ) :
+    Tendsto (fun n=>momentE p (seqδ n) (seqq n) n) atTop (𝓝 0) := by
+  have hd : Tendsto (fun n=>seqδ n^(1/7:ℝ)) atTop (𝓝 0) := by
+    have H := Real.tendsto_exp_atBot.comp ((tendsto_neg_atTop_atBot.comp
+      (tendsto_natCast_atTop_atTop : Tendsto (fun n : ℕ=>(n:ℝ)) atTop atTop)).atBot_mul_const (by norm_num : 0<(1/7:ℝ)))
+    convert H using 1
+    funext n
+    rw [seqδ,Real.rpow_def_of_pos (Real.exp_pos _),Real.log_exp]
+    rfl
+  have h : Tendsto (fun n : ℕ=>((n:ℝ)⁻¹)) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  have H := (seq_power_limit.mul ((tendsto_const_nhds (x:=smallC p)).mul hd)).add
+    ((tendsto_const_nhds (x:=(2:ℝ))).mul seq_power_limit |>.mul h)
+  simpa [momentE,div_eq_mul_inv,mul_assoc] using H
+
+theorem combinedC_limit :
+    Tendsto (fun n=>combinedC (seqδ n) (seqq n)) atTop (𝓝 idealC) := by
+  exact (momentC_limit 2).mul ((momentC_limit 3).mul ((momentC_limit 5).mul (momentC_limit 7)))
+
+theorem combinedE_limit :
+    Tendsto (fun n=>combinedE (seqδ n) (seqq n) n) atTop (𝓝 0) := by
+  have H := (((momentC_limit 3).mul ((momentC_limit 5).mul (momentC_limit 7))).mul
+    (momentE_limit 2)).add
+    ((((momentC_limit 5).mul (momentC_limit 7)).mul (momentE_limit 3)).add
+    (((momentC_limit 7).mul (momentE_limit 5)).add (momentE_limit 7)))
+  simpa [combinedE] using H
+
+theorem params (c ρ : ℝ) (h : 1-ρ < idealC*c^(1/7:ℝ)) :
+    ∃ δ q : ℝ, ∃ m : ℕ, 0<δ ∧ 0<q ∧ q≤1/64 ∧ 0<m ∧
+      1-ρ < combinedC δ q*c^(1/7:ℝ)-combinedE δ q m := by
+  have H : Tendsto (fun n=>combinedC (seqδ n) (seqq n)*c^(1/7:ℝ)-combinedE (seqδ n) (seqq n) n)
+      atTop (𝓝 (idealC*c^(1/7:ℝ))) := by
+    simpa using (combinedC_limit.mul (tendsto_const_nhds (x:=c^(1/7:ℝ)))).sub combinedE_limit
+  obtain ⟨n,hn,h'⟩ := ((eventually_ge_atTop (8:ℕ)).and (H.eventually (Ioi_mem_nhds h))).exists
+  refine ⟨seqδ n,seqq n,n,Real.exp_pos _,?_,?_,by omega,h'⟩
+  · unfold seqq; positivity
+  · unfold seqq
+    have hnR : (8:ℝ)≤n := by exact_mod_cast hn
+    apply (div_le_div_iff_of_pos_left (by norm_num : (0:ℝ)<1) (by positivity) (by norm_num)).2
+    nlinarith only [hnR,sq_nonneg ((n:ℝ)-8)]
+
+theorem uniformClip (L : ℕ) [NeZero L] (δ q C E : ℝ) (k : ℕ)
+    (hk : 0<k) (hq : 0<q) (hC : 0≤C) (H : HasMoment L q C E)
+    (f : ZMod L→ℝ) (hf : ∀ x,f x=0∨f x=1) :
+    C*(avg (uniform L) f)^(1/7:ℝ)-E-(1/(k:ℝ))^q≤
+      avg (profileUniform L) (fun z=>min 1 ((k:ℝ)*cyclicAvg L f z.1 z.2)) := by
+  have hf0 : ∀ x,0≤f x := fun x=>by rcases hf x with h|h <;> simp [h]
+  have hf1 : ∀ x,f x≤1 := fun x=>by rcases hf x with h|h <;> simp [h]
+  have hp : ∀ x,f x^q=f x := fun x=>by rcases hf x with h|h <;> simp [h,Real.zero_rpow hq.ne']
+  have hp8 : ∀ x,f x^(7:ℝ)=f x := fun x=>by rcases hf x with h|h <;> simp [h,Real.zero_rpow (by norm_num : (7:ℝ)≠0)]
+  have H₁ := H f hf0 hf1
+  simp only [hp,lp7,hp8] at H₁
+  have H₂ := avg_mono (profileUniform L) (fun z=>(cyclicAvg L f z.1 z.2)^q)
+    (fun z=>min 1 ((k:ℝ)*cyclicAvg L f z.1 z.2)+(1/(k:ℝ))^q)
+    (fun j=>by unfold profileUniform; positivity)
+    (fun z=>clip_rpow _ q k (cyclicAvg_nonneg L f hf0 _ _) (cyclicAvg_le_one L f hf1 _ _) hq hk)
+  rw [avg_add,avg_const _ _ (profileUniform_sum L)] at H₂
+  linarith only [H₁,H₂]
+
+theorem prefixClipBound (ρ c : ℝ) (hc : 0≤c) (h : 1-ρ < idealC*c^(1/7:ℝ)) :
+    ∃ k : ℕ, ∃ ε>0, 0<k ∧ ∀ (R : ℕ→Prop) (a : ℕ→ℕ) (J : ℕ),
+      2401≤J→c≤1-ShrinkingBands.prefixDensityValue R a J→
+      Thinning.clippedProfileFraction R a J k≤ρ-ε := by
+  obtain ⟨δ,q,m,hδ,hq,hq',hm,H⟩ := params c ρ h
+  let ε := (combinedC δ q*c^(1/7:ℝ)-combinedE δ q m-(1-ρ))/3
+  have he : 0<ε := by dsimp [ε]; linarith
+  obtain ⟨k,hk,hsmall⟩ := exists_small_power q ε hq he
+  refine ⟨k,ε,he,hk,?_⟩
+  intro R a J hJ hcJ
+  let L := J.factorial
+  letI : NeZero L := ⟨Nat.factorial_ne_zero J⟩
+  have Hfac (p : ℕ) (hp : p.Prime) (hp' : p^4≤J) : 4≤L.factorization p :=
+    (hp.pow_dvd_iff_le_factorization (NeZero.ne L)).1 (Nat.dvd_factorial (by positivity [hp.pos]) hp')
+  have Hmom := combinedMoment L (Hfac 2 (by decide) (by norm_num; omega))
+    (Hfac 3 (by decide) (by norm_num; omega)) (Hfac 5 (by decide) (by norm_num; omega))
+    (Hfac 7 (by decide) (by norm_num; omega)) δ q hδ hq hq' m hm
+  let f := fun x : ZMod L=>if x∈Thinning.residueSet L R a J then (0:ℝ) else 1
+  have hC : 0≤combinedC δ q := by
+    unfold combinedC
+    positivity [momentC_nonneg 2 δ q hδ.le,momentC_nonneg 3 δ q hδ.le,
+        momentC_nonneg 5 δ q hδ.le,momentC_nonneg 7 δ q hδ.le]
+  have Hclip := uniformClip L δ q _ _ k hk hq hC Hmom f (fun x=>by unfold f; split <;> simp)
+  obtain ⟨HM,HC⟩ := prefixClipBridge R a J k
+  change avg (uniform L) f=1-ShrinkingBands.prefixDensityValue R a J at HM
+  rw [HM] at Hclip
+  have Hmono := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hc hcJ (by norm_num : 0≤(1/7:ℝ))) hC
+  change Thinning.clippedProfileFraction R a J k=1-avg (profileUniform L)
+    (fun z=>min 1 ((k:ℝ)*cyclicAvg L f z.1 z.2)) at HC
+  dsimp only [ε] at he hsmall ⊢
+  linarith only [Hclip,Hmono,HC,he,hsmall]
+
+
+#print axioms combinedMoment
+#print axioms prefixClipBound
+end PrimeDigit.Seven
+namespace Thinning
+open ShrinkingBands PrimeDigit.Seven
+theorem localThinningSeventhDigit (θ : ℝ) (a b : ℕ→ℝ) (R : ℕ→Prop) (Act : ℕ→ℕ)
+    (hθ : 0≤θ) (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (ρ c : ℝ) (hc : 0≤c) (h : 1-ρ < idealC*c^(1/7:ℝ))
+    (hret : ∀ δ>0,∃ᶠ n in atTop,ρ-δ≤retainedMass θ a b R n/baseMass θ a b n) :
+    ∃ beta : ℝ, 1-c≤beta ∧
+      Tendsto (prefixDensityValue (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ)) atTop (𝓝 beta) ∧
+      (∀ δ>0,∀ᶠ x in atTop,beta-δ≤
+        countFraction (deletedBy (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q)
+          (slopeRemainder θ) Act) x) := by
+  classical
+  obtain ⟨beta,hβ0,hβ1,hlim,hup,hlow⟩ :=
+    localThinningExactClipBound θ a b R Act hθ G K T D hsc hi hW
+  obtain ⟨k,ε,he,hk,Hclip⟩ := prefixClipBound ρ c hc h
+  have hβ : 1-c≤beta := by
+    by_contra! hn
+    let R' := fun q=>R q ∧ slopeSelected θ a b 1 0 0 q
+    let η := ε/(4*(k:ℝ))
+    have hη : 0<η := by dsimp [η]; positivity
+    obtain ⟨J0,hJ0⟩ := Metric.tendsto_atTop.mp hlim η hη
+    let J := max J0 2401
+    let bJ := prefixDensityValue R' (slopeRemainder θ) J
+    have H := hJ0 J (le_max_left _ _)
+    rw [Real.dist_eq,abs_lt] at H
+    change -η<bJ-beta ∧ bJ-beta<η at H
+    have hle : bJ≤beta := by
+      apply le_of_tendsto_of_tendsto tendsto_const_nhds hlim
+      filter_upwards [eventually_ge_atTop J] with n hn
+      exact prefixDensityMonotone R' (slopeRemainder θ) hn
+    have Hc := Hclip R' (slopeRemainder θ) J (le_max_right _ _) (by linarith only [hle,hn])
+    obtain ⟨n,hn1,hn2⟩ := ((hret (ε/4) (by positivity)).and_eventually
+      (hup J k hk (ε/4) (by positivity))).exists
+    change retainedMass θ a b R n/baseMass θ a b n≤
+      clippedProfileFraction R' (slopeRemainder θ) J k+(k:ℝ)*(beta-bJ)+ε/4 at hn2
+    have hkR : 0<(k:ℝ) := by exact_mod_cast hk
+    have HE : (k:ℝ)*η=ε/4 := by dsimp [η]; field_simp
+    have HH := mul_le_mul_of_nonneg_left (show beta-bJ≤η by linarith only [H.1]) hkR.le
+    rw [HE] at HH
+    linarith only [hn1,hn2,Hc,HH,he]
+  exact ⟨beta,hβ,hlim,hlow⟩
+
+#print axioms localThinningSeventhDigit
+end Thinning
+
+namespace PrimeDigit.Seven
+theorem idealC_eq : idealC=(161/300:ℝ)*10^(1/7:ℝ) := by
+  unfold idealC smallC smallHit smallMass
+  norm_num only [if_pos,if_neg,show (2:ℕ)≠3 by decide,show (3:ℕ)≠2 by decide,
+    show (5:ℕ)≠2 by decide,show (5:ℕ)≠3 by decide,show (7:ℕ)≠2 by decide,
+    show (7:ℕ)≠3 by decide,show (7:ℕ)≠5 by decide,div_one,Real.one_rpow,mul_one,one_mul]
+  calc
+    _ = ((3/4:ℝ)*(7/9)*(23/25))*((1/(1/2:ℝ))^(1/7:ℝ)*
+        ((1/(1/3:ℝ))^(1/7:ℝ)*(1/(3/5:ℝ))^(1/7:ℝ))) := by ring
+    _ = _ := by
+      rw [←Real.mul_rpow (by norm_num : 0≤(1/(1/3:ℝ))) (by norm_num : 0≤(1/(3/5:ℝ))),
+        ←Real.mul_rpow (by norm_num : 0≤(1/(1/2:ℝ))) (by norm_num : 0≤(1/(1/3:ℝ))*(1/(3/5:ℝ)))]
+      norm_num
+
+theorem ideal_exact_point : idealC*(1/10:ℝ)^(1/7:ℝ)=(161/300:ℝ) := by
+  rw [idealC_eq,mul_assoc,←Real.mul_rpow (by norm_num : 0≤(10:ℝ)) (by norm_num : 0≤(1/10:ℝ))]
+  norm_num
+theorem idealC_pos : 0 < idealC := by rw [idealC_eq]; positivity
+end PrimeDigit.Seven
+
+namespace Thinning
+open ShrinkingBands PrimeDigit.Seven
+theorem localThinningNinetyLower (θ : ℝ) (a b : ℕ→ℝ) (R : ℕ→Prop) (Act : ℕ→ℕ)
+    (hθ : 0≤θ) (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (hret : ∀ δ>0,∃ᶠ n in atTop,(139/300:ℝ)-δ≤retainedMass θ a b R n/baseMass θ a b n) :
+    ∀ δ>0,∀ᶠ x in atTop,(9/10:ℝ)-δ≤
+      countFraction (deletedBy (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q)
+        (slopeRemainder θ) Act) x := by
+  intro δ hd
+  let c := (1/10:ℝ)+δ/2
+  have hc : 0≤c := by dsimp [c]; positivity
+  have H : 1-(139/300:ℝ) < idealC*c^(1/7:ℝ) := by
+    have H' := Real.rpow_lt_rpow (by norm_num : 0≤(1/10:ℝ)) (show (1/10:ℝ)<c by dsimp [c]; linarith) (by norm_num : 0<(1/7:ℝ))
+    have H'' := mul_lt_mul_of_pos_left H' idealC_pos
+    rw [ideal_exact_point] at H''
+    linarith only [H'']
+  obtain ⟨beta,hb,hlim,hlow⟩ := localThinningSeventhDigit θ a b R Act hθ G K T D hsc hi hW
+    (139/300) c hc H hret
+  filter_upwards [hlow (δ/2) (by positivity)] with x hx
+  dsimp [c] at hb
+  linarith only [hx,hb]
+#print axioms localThinningNinetyLower
+end Thinning
+
+
+/-! ## FifteenHalf -/
+open Finset Filter Topology
+namespace PrimeDigit.FifteenHalf
+theorem eraseMoment (q A B C r : ℝ)
+    (hq : 0<q) (hq' : q≤1/64)
+    (hA : 0≤A) (hB : 0≤B) (hC : 0≤C)
+    (hB' : B≤A^q)
+    (hr : 0≤r) (hr' : r≤1/11)
+    (hinter : C≤A^((13/2:ℝ)*q/(1-q))*B^((1-(15/2:ℝ)*q)/(1-q))) :
+    C^(2/15:ℝ) ≤ (1-r)*A^q+r*B := by
+  let b : ℝ := (1-(15/2:ℝ)*q)/((15/2:ℝ)*(1-q))
+  have hden : 0<1-q := by linarith
+  have hb0 : 0≤b := by dsimp [b]; exact div_nonneg (by linarith) (by positivity)
+  have hb1 : b≤1 := by
+    dsimp [b]
+    apply (div_le_iff₀ (by positivity)).2
+    linarith
+  have hbr : r≤b := by
+    apply hr'.trans
+    dsimp [b]
+    apply (le_div_iff₀ (by positivity)).2
+    linarith
+  have hpow := Real.rpow_le_rpow hC hinter (by norm_num : (0:ℝ)≤2/15)
+  rw [Real.mul_rpow (Real.rpow_nonneg hA _) (Real.rpow_nonneg hB _),
+      ← Real.rpow_mul hA, ← Real.rpow_mul hB] at hpow
+  have haexp : (13/2:ℝ)*q/(1-q)*(2/15) = q*(1-b) := by
+    dsimp [b]; field_simp <;> ring
+  have hbexp : (1-(15/2:ℝ)*q)/(1-q)*(2/15)=b := by
+    dsimp [b]; field_simp <;> ring
+  rw [haexp,hbexp,Real.rpow_mul hA] at hpow
+  have hmean := Real.geom_mean_le_arith_mean2_weighted (sub_nonneg.mpr hb1) hb0
+    (Real.rpow_nonneg hA q) hB (by ring : 1-b+b=1)
+  exact hpow.trans (hmean.trans (by nlinarith [mul_nonneg (sub_nonneg.mpr hbr) (sub_nonneg.mpr hB')]))
+
+section
+variable {ι κ υ : Type*} [Fintype ι] [Fintype κ] [Fintype υ]
+noncomputable def lp15half (w f : ι → ℝ) : ℝ :=
+  (avg w (fun i => f i ^ (15/2:ℝ))) ^ (2/15:ℝ)
+
+theorem lp15half_nonneg (w f : ι→ℝ) (hw : ∀ i,0≤w i) (hf : ∀ i,0≤f i) : 0≤lp15half w f :=
+  Real.rpow_nonneg (avg_nonneg w _ hw (fun i=>Real.rpow_nonneg (hf i) _)) _
+
+theorem lp15half_mono (w f g : ι→ℝ) (hw : ∀ i, 0≤w i) (hf : ∀ i, 0≤f i)
+    (h : ∀ i, f i≤g i) : lp15half w f≤lp15half w g := by
+  unfold lp15half
+  apply Real.rpow_le_rpow (avg_nonneg _ _ hw (fun i=>Real.rpow_nonneg (hf i) _))
+  · apply avg_mono _ _ _ hw
+    intro i
+    exact Real.rpow_le_rpow (hf i) (h i) (by norm_num)
+  · norm_num
+
+theorem scaled_power15half (w f : ℝ) (hw : 0≤w) (hf : 0≤f) :
+    (w^(2/15:ℝ)*f)^(15/2:ℝ)=w*f^(15/2:ℝ) := by
+  rw [Real.mul_rpow (Real.rpow_nonneg hw _) hf,←Real.rpow_mul hw]
+  norm_num
+
+theorem lp15half_add (w f g : ι→ℝ) (hw : ∀ i, 0≤w i) (hf : ∀ i, 0≤f i)
+    (hg : ∀ i, 0≤g i) :
+    lp15half w (fun i => f i+g i) ≤ lp15half w f+lp15half w g := by
+  have H := Real.Lp_add_le_of_nonneg (s:=univ)
+      (f:=fun i => (w i)^(2/15:ℝ)*f i)
+      (g:=fun i => (w i)^(2/15:ℝ)*g i)
+      (p:=15/2) (by norm_num) (fun i _ => mul_nonneg (Real.rpow_nonneg (hw i) _) (hf i))
+      (fun i _ => mul_nonneg (Real.rpow_nonneg (hw i) _) (hg i))
+  simp only [←mul_add] at H
+  simp only [scaled_power15half _ _ (hw _) (hf _),
+    scaled_power15half _ _ (hw _) (hg _),scaled_power15half _ _ (hw _) (add_nonneg (hf _) (hg _))] at H
+  simpa only [lp15half,avg,show (1:ℝ)/(15/2)=2/15 by norm_num] using H
+
+theorem lp15half_scale (w f : ι→ℝ) (c : ℝ) (hw : ∀ i, 0≤w i)
+    (hf : ∀ i, 0≤f i) (hc : 0≤c) :
+    lp15half w (fun i=>c*f i)=c*lp15half w f := by
+  unfold lp15half avg
+  simp_rw [Real.mul_rpow hc (hf _),←mul_assoc,mul_comm (w _) (c^(15/2:ℝ)),mul_assoc,←mul_sum]
+  rw [Real.mul_rpow (Real.rpow_nonneg hc _) (by
+    exact sum_nonneg (fun i _=>mul_nonneg (hw i) (Real.rpow_nonneg (hf i) _))),
+    ←Real.rpow_mul hc]
+  norm_num
+
+omit [Fintype κ] in
+theorem lp15half_sums (w : ι→ℝ) (f : κ→ι→ℝ) (s : Finset κ)
+    (hw : ∀ i, 0≤w i) (hf : ∀ j i, 0≤f j i) :
+    lp15half w (fun i=>∑ j∈s, f j i)≤∑ j∈s, lp15half w (f j) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [lp15half,avg,Real.zero_rpow (by norm_num : (15/2:ℝ)≠0),Real.zero_rpow (by norm_num : (2/15:ℝ)≠0)]
+  | @insert j s hj ih =>
+    simp only [Finset.sum_insert hj]
+    exact (lp15half_add w (f j) (fun i=>∑ j∈s,f j i) hw (hf j)
+      (fun i=>Finset.sum_nonneg (fun j _=>hf j i))).trans (add_le_add_right ih _)
+
+theorem lp15half_mixed (w : ι→ℝ) (v : κ→ℝ) (f : κ→ι→ℝ)
+    (hw : ∀ i, 0≤w i) (hv : ∀ j, 0≤v j) (hf : ∀ j i, 0≤f j i) :
+    lp15half w (fun i => avg v (fun j=>f j i)) ≤ avg v (fun j=>lp15half w (f j)) := by
+  unfold avg
+  have H := lp15half_sums w (fun j i => v j*f j i) univ hw (fun j i=>mul_nonneg (hv j) (hf j i))
+  simpa only [lp15half_scale w (f _) (v _) hw (hf _) (hv _)] using H
+
+theorem avg_interpolate (w f : ι→ℝ) (hw : ∀ i,0≤w i) (hs : ∑ i,w i=1)
+    (hf : ∀ i,0≤f i) (q : ℝ) (hq : 0<q) (hq' : q≤1/64) :
+    avg w (fun i=>f i^((15/2:ℝ)*q)) ≤ (avg w f)^((13/2:ℝ)*q/(1-q))*
+        (avg w (fun i=>f i^q))^((1-(15/2:ℝ)*q)/(1-q)) := by
+  let A := avg w f
+  let B := avg w (fun i=>f i^q)
+  let a := (13/2:ℝ)*q/(1-q)
+  let b := (1-(15/2:ℝ)*q)/(1-q)
+  have hden : 0<1-q := by linarith
+  have ha : 0<a := by dsimp [a]; exact div_pos (by positivity) hden
+  have hb : 0<b := by
+    dsimp [b]
+    exact div_pos (by linarith) hden
+  have hab : a+b=1 := by dsimp [a,b]; field_simp; ring
+  have hexp : a+q*b=(15/2:ℝ)*q := by dsimp [a,b]; field_simp; ring
+  have hA : 0≤A := avg_nonneg _ _ hw hf
+  have hB : 0≤B := avg_nonneg _ _ hw (fun i=>Real.rpow_nonneg (hf i) _)
+  by_cases hA0 : A=0
+  · rw [avg_rpow_zero w f hw hf ((15/2:ℝ)*q) (by positivity) hA0]
+    exact mul_nonneg (Real.rpow_nonneg hA _) (Real.rpow_nonneg hB _)
+  have hAp : 0<A := lt_of_le_of_ne hA (Ne.symm hA0)
+  have hBp : 0<B := by
+    by_contra! H
+    have hB0 : B=0 := le_antisymm H hB
+    have H' := avg_rpow_zero w (fun i=>f i^q) hw (fun i=>Real.rpow_nonneg (hf i) _) (1/q) (by positivity) hB0
+    have HR (i : ι) : (f i^q)^(1/q:ℝ)=f i := by
+      rw [←Real.rpow_mul (hf i),show q*(1/q)=1 by field_simp]
+      exact Real.rpow_one _
+    simp_rw [HR] at H'
+    exact hA0 H'
+  let F := fun i => f i/A
+  let G := fun i => f i^q/B
+  have hF : ∀ i,0≤F i := fun i=>div_nonneg (hf i) hA
+  have hG : ∀ i,0≤G i := fun i=>div_nonneg (Real.rpow_nonneg (hf i) _) hB
+  have hFavg : avg w F=1 := by
+    unfold F avg
+    simp_rw [←mul_div_assoc,←sum_div]
+    exact div_self hA0
+  have hGavg : avg w G=1 := by
+    unfold G avg
+    simp_rw [←mul_div_assoc,←sum_div]
+    exact div_self hBp.ne'
+  have H (i : ι) := Real.geom_mean_le_arith_mean2_weighted ha.le hb.le (hF i) (hG i) hab
+  have H' := avg_mono w _ _ hw H
+  rw [avg_add,avg_scale,avg_scale,hFavg,hGavg] at H'
+  simp only [mul_one,hab] at H'
+  have hpoint (i : ι) : f i^((15/2:ℝ)*q)=(A^a*B^b)*(F i^a*G i^b) := by
+    unfold F G
+    rw [Real.div_rpow (hf i) hA,Real.div_rpow (Real.rpow_nonneg (hf i) _) hB,
+      ←Real.rpow_mul (hf i)]
+    rw [←hexp,Real.rpow_add_of_nonneg (hf i) ha.le (mul_nonneg hq.le hb.le)]
+    field_simp [ne_of_gt (Real.rpow_pos_of_pos hAp a), ne_of_gt (Real.rpow_pos_of_pos hBp b)]
+  rw [show avg w (fun i=>f i^((15/2:ℝ)*q))=(A^a*B^b)*avg w (fun i=>F i^a*G i^b) by
+    simp_rw [hpoint]; exact avg_scale _ _ _]
+  exact mul_le_of_le_one_right (mul_nonneg (Real.rpow_nonneg hA _) (Real.rpow_nonneg hB _)) H'
+
+theorem lp15half_const (w : ι→ℝ) (c : ℝ) (hc : 0≤c) (hs : ∑ i,w i=1) :
+    lp15half w (fun _=>c)=c := by
+  unfold lp15half
+  rw [avg_const _ _ hs,←Real.rpow_mul hc]
+  norm_num
+
+theorem tensorMoments (w₁ : ι→ℝ) (w₂ : κ→ℝ) (v : υ→ℝ)
+    (f : ι→κ→ℝ) (g : υ→κ→ℝ) (out : υ→ℝ)
+    (C₁ C₂ e₁ e₂ : ℝ)
+    (hw₁ : ∀ i,0≤w₁ i) (hw₂ : ∀ i,0≤w₂ i) (hv : ∀ j,0≤v j)
+    (hs₂ : ∑ i,w₂ i=1) (hsv : ∑ j,v j=1)
+    (hf : ∀ i k,0≤f i k) (hg : ∀ j k,0≤g j k)
+    (hC₁ : 0≤C₁) (hC₂ : 0≤C₂) (he₁ : 0≤e₁)
+    (h₁ : ∀ k,C₁*lp15half w₁ (fun i=>f i k) ≤ avg v (fun j=>g j k)+e₁)
+    (h₂ : ∀ j,C₂*lp15half w₂ (g j) ≤ out j+e₂) :
+    C₁*C₂*lp15half w₂ (fun k=>lp15half w₁ (fun i=>f i k)) ≤ avg v out+C₂*e₁+e₂ := by
+  have hfn (k : κ) : 0≤lp15half w₁ (fun i=>f i k) := lp15half_nonneg _ _ hw₁ (fun i=>hf i k)
+  have hgn (k : κ) : 0≤avg v (fun j=>g j k) := avg_nonneg _ _ hv (fun j=>hg j k)
+  have H := lp15half_mono w₂ _ _ hw₂ (fun k=>mul_nonneg hC₁ (hfn k)) h₁
+  rw [lp15half_scale _ _ _ hw₂ hfn hC₁] at H
+  have H' := lp15half_add w₂ (fun k=>avg v (fun j=>g j k)) (fun _=>e₁) hw₂ hgn (fun _=>he₁)
+  rw [lp15half_const _ _ he₁ hs₂] at H'
+  have HM := lp15half_mixed w₂ v g hw₂ hv hg
+  have H₁ : C₁*lp15half w₂ (fun k=>lp15half w₁ (fun i=>f i k)) ≤ avg v (fun j=>lp15half w₂ (g j))+e₁ :=
+    H.trans (H'.trans (add_le_add_left HM _))
+  have H₂ := avg_mono v _ _ hv h₂
+  rw [avg_scale,avg_add,avg_const _ _ hsv] at H₂
+  nlinarith only [mul_le_mul_of_nonneg_left H₁ hC₂,H₂]
+
+theorem tailChannelMoment (w : ι→ℝ) (v : υ→ℝ) (K : υ→ι→ℝ)
+    (hidden : Finset υ) (f : ι→ℝ) (q : ℝ)
+    (hw : ∀ i,0≤w i) (hsw : ∑ i,w i=1)
+    (hv : ∀ j,0≤v j) (hsv : ∑ j,v j=1)
+    (hK : ∀ j i,0≤K j i) (hsK : ∀ j,∑ i,K j i=1)
+    (hpres : ∀ i,∑ j,v j*K j i=w i)
+    (hhidden : ∀ j∈hidden,∀ i,K j i=w i)
+    (hprob : 1-1/11≤∑ j∈hidden,v j)
+    (hf : ∀ i,0≤f i) (hq : 0<q) (hq' : q≤1/64) :
+    lp15half w (fun i=>f i^q) ≤ avg v (fun j=>(avg (K j) f)^q) := by
+  classical
+  let A := avg w f
+  let B := avg w (fun i=>f i^q)
+  let C := avg w (fun i=>f i^((15/2:ℝ)*q))
+  let r := 1-∑ j∈hidden,v j
+  have hr : 0≤r := by
+    unfold r
+    have H := sum_le_sum_of_subset_of_nonneg (subset_univ hidden) (fun j _ _=>hv j)
+    rw [hsv] at H
+    linarith
+  have hr' : r≤1/11 := by dsimp [r]; linarith
+  have HA := avg_nonneg w f hw hf
+  have HB : 0≤B := avg_nonneg w _ hw (fun i=>Real.rpow_nonneg (hf i) q)
+  have HC : 0≤C := avg_nonneg w _ hw (fun i=>Real.rpow_nonneg (hf i) ((15/2:ℝ)*q))
+  have hB' := avg_rpow_jensen w f hw hsw hf q hq.le (by linarith)
+  have H := eraseMoment q A B C r hq hq' HA HB HC hB' hr hr' (avg_interpolate w f hw hsw hf q hq hq')
+  have H' : lp15half w (fun i=>f i^q)=C^(2/15:ℝ) := by
+    unfold lp15half C
+    simp_rw [←Real.rpow_mul (hf _),mul_comm q (15/2:ℝ)]
+  rw [H']
+  apply H.trans
+  have hprobEq : ∑ j∈hidden,v j=1-r := by dsimp [r]; ring
+  have hprobRem : ∑ j∈univ\hidden,v j=r := by
+    have H := sum_sdiff (subset_univ hidden) (f:=v)
+    rw [hsv] at H
+    dsimp [r]
+    linarith
+  have hsplit : avg v (fun j=>(avg (K j) f)^q)=
+      (∑ j∈hidden,v j*(avg (K j) f)^q)+∑ j∈univ\hidden,v j*(avg (K j) f)^q := by
+    unfold avg
+    rw [←sum_sdiff (subset_univ hidden)]
+    ring
+  rw [hsplit]
+  have hmain : (∑ j∈hidden,v j*(avg (K j) f)^q)=(1-r)*A^q := by
+    calc
+      _ = ∑ j∈hidden,v j*A^q := by
+        apply sum_congr rfl
+        intro j hj
+        have h := funext (hhidden j hj)
+        rw [h]
+      _ = _ := by rw [←sum_mul,hprobEq]
+  rw [hmain]
+  -- For the revealed observations, an upper bound on the total input moment
+  -- is the average moment over all observed fibers by preservation.
+  have hp (j : υ) : avg (K j) (fun i=>f i^q)≤(avg (K j) f)^q :=
+    avg_rpow_jensen _ _ (hK j) (hsK j) hf q hq.le (by linarith)
+  have hpres' : ∑ j,v j*avg (K j) (fun i=>f i^q)=B := by
+    unfold avg B
+    simp_rw [mul_sum,←mul_assoc]
+    rw [sum_comm]
+    simp_rw [←sum_mul,hpres]
+    rfl
+  have hhidden' : ∑ j∈hidden,v j*avg (K j) (fun i=>f i^q)=(1-r)*B := by
+    calc
+      _ = ∑ j∈hidden,v j*B := by
+        apply sum_congr rfl
+        intro j hj
+        rw [funext (hhidden j hj)]
+      _ = _ := by rw [←sum_mul,hprobEq]
+  have hrem' : ∑ j∈univ\hidden,v j*avg (K j) (fun i=>f i^q)=r*B := by
+    have HH := sum_sdiff (subset_univ hidden) (f:=fun j=>v j*avg (K j) (fun i=>f i^q))
+    rw [hpres',hhidden'] at HH
+    linarith
+  have HH := sum_le_sum (s:=univ\hidden) (fun j _=>mul_le_mul_of_nonneg_left (hp j) (hv j))
+  rw [hrem'] at HH
+  linarith
+
+theorem levelMoment (w : ι→ℝ) (v : υ→ℝ) (z : ι→ℝ) (o : υ→ℝ)
+    (m : ℕ) (hm : 0<m) (C e d : ℝ)
+    (hw : ∀ i,0≤w i) (hsw : ∑ i,w i=1)
+    (hv : ∀ j,0≤v j) (hsv : ∑ j,v j=1)
+    (hz : ∀ i,0≤z i) (hz' : ∀ i,z i≤1) (ho : ∀ j,0≤o j)
+    (hC : 0≤C) (he : 0≤e) (hd : 0<d)
+    (G : ℕ→υ→ℝ) (hG : ∀ j y,G j y=0 ∨ G j y=1)
+    (hlevel : ∀ j∈range m,∀ y,G j y=1→(j:ℝ)/(m:ℝ)≤o y/d)
+    (hhigh : ∀ j∈range m, C*lp15half w (fun i=>if (j:ℝ)/(m:ℝ)<z i then 1 else 0)
+      ≤ avg v (G j)+e) :
+    d*C*lp15half w z≤avg v o+d*e+2*d/(m:ℝ) := by
+  classical
+  have hmp : 0<(m:ℝ) := by exact_mod_cast hm
+  let F := fun (j : ℕ) i => if (j:ℝ)/(m:ℝ)<z i then (1:ℝ) else 0
+  let S := fun i=>∑ j∈range m,F j i
+  have hF : ∀ j i,0≤F j i := by intro j i; dsimp [F]; split <;> norm_num
+  have hS : ∀ i,0≤S i := fun i=>sum_nonneg (fun j _=>hF j i)
+  have hS' : ∀ i,z i≤(1/(m:ℝ))*S i := by
+    intro i
+    have HH := levelCount_lower m hm (z i) (hz' i)
+    change (m:ℝ)*z i≤S i at HH
+    field_simp
+    nlinarith
+  have H₁ := lp15half_mono w z _ hw hz hS'
+  rw [lp15half_scale _ _ _ hw hS (by positivity)] at H₁
+  have HH := lp15half_sums w F (range m) hw hF
+  have H₂ := H₁.trans (mul_le_mul_of_nonneg_left HH (by positivity : 0≤1/(m:ℝ)))
+  have Hhigh := sum_le_sum (s:=range m) hhigh
+  change (∑ j∈range m,C*lp15half w (F j))≤∑ j∈range m,(avg v (G j)+e) at Hhigh
+  rw [←mul_sum,sum_add_distrib] at Hhigh
+  simp only [sum_const,card_range,nsmul_eq_mul] at Hhigh
+  have H₃ : C*lp15half w z≤(1/(m:ℝ))*(∑ j∈range m,avg v (G j))+e := by
+    have H₄ := mul_le_mul_of_nonneg_left H₂ hC
+    field_simp at H₄ ⊢
+    nlinarith only [H₄,Hhigh]
+  have hsum (y : υ) : (∑ j∈range m,G j y)≤(m:ℝ)*(o y/d)+2 := by
+    have Hsum : (∑ j∈range m,G j y)≤levelCount m (o y/d+1/(m:ℝ)) := by
+      unfold levelCount
+      apply sum_le_sum
+      intro j hj
+      rcases hG j y with h|h
+      · rw [h]; split <;> norm_num
+      · have H := hlevel j hj y h
+        have H' : (j:ℝ)/(m:ℝ)<o y/d+1/(m:ℝ) := by linarith [show 0<1/(m:ℝ) by positivity]
+        rw [h, if_pos H']
+    have H := Hsum.trans (levelCount_upper m hm _ (add_nonneg (div_nonneg (ho y) hd.le) (by positivity)))
+    have hcancel : (m:ℝ)*(o y/d+1/(m:ℝ))=(m:ℝ)*(o y/d)+1 := by field_simp
+    linarith only [H,hcancel]
+  have Hsum := avg_mono v _ _ hv hsum
+  have Hleft : avg v (fun y=>∑ j∈range m,G j y)=∑ j∈range m,avg v (G j) := by
+    unfold avg; simp_rw [mul_sum]; rw [sum_comm]
+  rw [Hleft,avg_add,avg_const _ _ hsv] at Hsum
+  have Hright : avg v (fun y=>(m:ℝ)*(o y/d))=(m:ℝ)/d*avg v o := by
+    have HH (y : υ) : (m:ℝ)*(o y/d)=((m:ℝ)/d)*o y := by ring
+    simp_rw [HH]
+    exact avg_scale _ _ _
+  rw [Hright] at Hsum
+  have H₄ := mul_le_mul_of_nonneg_left H₃ hd.le
+  have H₅ := mul_le_mul_of_nonneg_left Hsum (show 0≤d/(m:ℝ) by positivity)
+  field_simp at H₄ H₅ ⊢
+  nlinarith only [mul_le_mul_of_nonneg_left H₄ hd.le,H₅]
+
+theorem supportToMoment (w : ι→ℝ) (v : υ→ℝ) (K : υ→ι→ℝ)
+    (f : ι→ℝ) (q δ C e : ℝ) (m : ℕ) (hm : 0<m)
+    (hw : ∀ i,0≤w i) (hsw : ∑ i,w i=1)
+    (hv : ∀ j,0≤v j) (hsv : ∑ j,v j=1)
+    (hK : ∀ j i,0≤K j i)
+    (hf : ∀ i,0≤f i) (hf' : ∀ i,f i≤1)
+    (hq : 0<q) (hδ : 0<δ) (hC : 0≤C) (he : 0≤e)
+    (hhigh : ∀ E : ι→ℝ, (∀ i,E i=0 ∨ E i=1) →
+      C*(avg w E)^(2/15:ℝ) ≤ avg v (fun j=>if δ<avg (K j) E then 1 else 0)+e) :
+    δ^q*C*lp15half w (fun i=>f i^q)≤avg v (fun j=>(avg (K j) f)^q)+δ^q*e+2*δ^q/(m:ℝ) := by
+  classical
+  let z := fun i=>f i^q
+  let o := fun j=>(avg (K j) f)^q
+  let d := δ^q
+  let F := fun (j:ℕ) i=>if (j:ℝ)/(m:ℝ)<z i then (1:ℝ) else 0
+  let G := fun (j:ℕ) y=>if δ<avg (K y) (F j) then (1:ℝ) else 0
+  have hz : ∀ i,0≤z i := fun i=>Real.rpow_nonneg (hf i) _
+  have hz' : ∀ i,z i≤1 := fun i=>by
+    unfold z
+    simpa only [Real.one_rpow] using Real.rpow_le_rpow (hf i) (hf' i) hq.le
+  have ho : ∀ j,0≤o j := fun j=>Real.rpow_nonneg (avg_nonneg _ _ (hK j) hf) _
+  have hd : 0<d := Real.rpow_pos_of_pos hδ _
+  have hG : ∀ j y,G j y=0 ∨ G j y=1 := fun j y=>by unfold G; split <;> simp
+  have hlevel (j : ℕ) (hj : j∈range m) (y : υ) (hh : G j y=1) :
+      (j:ℝ)/(m:ℝ)≤o y/d := by
+    have ht : 0≤(j:ℝ)/(m:ℝ) := by positivity
+    let t := (j:ℝ)/(m:ℝ)
+    have ht' : 0≤t^(1/q:ℝ) := Real.rpow_nonneg ht _
+    have hroot : (t^(1/q:ℝ))^q=t := by
+      rw [←Real.rpow_mul ht,show (1/q)*q=1 by field_simp,Real.rpow_one]
+    have hyy : δ<avg (K y) (F j) := by
+      dsimp [G] at hh
+      split at hh
+      · assumption
+      · norm_num at hh
+    have hlow (i : ι) : t^(1/q:ℝ)*F j i ≤ f i := by
+      unfold F
+      split
+      · have H : t<(f i)^q := by assumption
+        rw [mul_one]
+        apply (Real.rpow_le_rpow_iff ht' (hf i) hq).mp
+        rw [hroot]
+        exact H.le
+      · simp [hf i]
+    have hl := avg_mono (K y) _ f (hK y) hlow
+    rw [avg_scale] at hl
+    have hlo : δ*t^(1/q:ℝ)≤avg (K y) f := by
+      nlinarith only [hl,mul_le_mul_of_nonneg_left hyy.le ht']
+    have HP := Real.rpow_le_rpow (mul_nonneg hδ.le ht') hlo hq.le
+    rw [Real.mul_rpow hδ.le ht',hroot] at HP
+    exact (le_div_iff₀ hd).2 (by simpa [mul_comm] using HP)
+  have hhi (j : ℕ) (_hj : j∈range m) :
+      C*lp15half w (F j)≤avg v (G j)+e := by
+    have H := hhigh (F j) (fun i=>by unfold F; split <;> simp)
+    have HE : lp15half w (F j)=(avg w (F j))^(2/15:ℝ) := by
+      unfold lp15half F
+      simp only [ite_pow,Real.one_rpow,Real.zero_rpow (by norm_num : (15/2:ℝ)≠0)]
+    rw [HE]
+    exact H
+  exact levelMoment w v z o m hm C e d hw hsw hv hsv hz hz' ho hC he hd G hG hlevel hhi
+
+end
+theorem linearRootBound (A b x y : ℝ) (hA : 0≤A) (hb : 0≤b) (hx : 0≤x)
+    (hy : 0<y) (hxy : x≤y) (hs : (13/2:ℝ)*b*y≤A) :
+    (A+b*y)*(x/y)^(2/15:ℝ) ≤ A+b*x := by
+  have H := Real.geom_mean_le_arith_mean2_weighted (by norm_num : 0≤(13/15:ℝ))
+    (by norm_num : 0≤(2/15:ℝ)) (by norm_num : 0≤(1:ℝ)) (div_nonneg hx hy.le)
+    (by norm_num : (13/15:ℝ)+2/15=1)
+  simp only [Real.one_rpow,one_mul,mul_one] at H
+  have H' := mul_le_mul_of_nonneg_left H (show 0≤A+b*y by positivity)
+  have H'' : (A+b*y)*(13/15+(2/15)*(x/y)) ≤ A+b*x := by
+    apply (le_of_mul_le_mul_right ?_ hy)
+    have h := mul_nonneg (sub_nonneg.mpr hs) (sub_nonneg.mpr hxy)
+    field_simp
+    nlinarith only [h]
+  exact H'.trans H''
+
+theorem fifteenthRootCompare (A B x y : ℝ) (hA : 0≤A) (hB : 0≤B)
+    (hx : 0<x) (hy : 0<y) (h : A^15*y^2≤B^15*x^2) :
+    A*(y/x)^(2/15:ℝ) ≤ B := by
+  apply (Real.rpow_le_rpow_iff (by positivity) hB (by norm_num : (0:ℝ)<15)).mp
+  rw [Real.mul_rpow hA (Real.rpow_nonneg (div_nonneg hy.le hx.le) _),
+    ←Real.rpow_mul (div_nonneg hy.le hx.le)]
+  norm_num [Real.rpow_natCast] at *
+  rw [div_pow,←mul_div_assoc]
+  exact (div_le_iff₀ (by positivity : 0<x^2)).2 h
+
+theorem rootFromEndpoint (A b x y t h₀ : ℝ) (hA : 0≤A) (hb : 0≤b)
+    (hx : 0≤x) (hy : 0<y) (hxy : x≤y) (hs : (13/2:ℝ)*b*y≤A)
+    (ht : 0<t) (hh : 0≤h₀) (hc : h₀^15*y^2 ≤ (A+b*y)^15*t^2) :
+    h₀*(x/t)^(2/15:ℝ) ≤ A+b*x := by
+  have H := fifteenthRootCompare h₀ (A+b*y) t y hh (by positivity) ht hy hc
+  have H' := mul_le_mul_of_nonneg_right H (Real.rpow_nonneg (div_nonneg hx hy.le) (2/15:ℝ))
+  rw [mul_assoc,←Real.mul_rpow (div_nonneg hy.le ht.le) (div_nonneg hx hy.le)] at H'
+  have he : y/t*(x/y)=x/t := by field_simp
+  rw [he] at H'
+  exact H'.trans (linearRootBound A b x y hA hb hx hy hxy hs)
+
+theorem binaryRoot (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤8)
+    (hxy : x≤(m:ℝ)/8) :
+    (3/4:ℝ)*(x/(1/2))^(2/15:ℝ) ≤ binaryA m+x/16 := by
+  have hy : 0<(m:ℝ)/8 := by positivity
+  have H := rootFromEndpoint (binaryA m) (1/16) x ((m:ℝ)/8) (1/2) (3/4)
+    (by unfold binaryA; positivity) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [binaryA])
+    (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [binaryA])
+  convert H using 1 <;> ring
+
+theorem prime3Root (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤3)
+    (hxy : x≤(m:ℝ)/3) :
+    (7/9:ℝ)*(x/(1/3))^(2/15:ℝ) ≤ primeA 3 m+x/9 := by
+  have hy : 0<(m:ℝ)/3 := by positivity
+  have H := rootFromEndpoint (primeA 3 m) (1/9) x ((m:ℝ)/3) (1/3) (7/9)
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [primeA])
+  convert H using 1 <;> ring
+
+theorem prime5Root (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤5)
+    (hxy : x≤(m:ℝ)/5) :
+    (23/25:ℝ)*(x/(3/5))^(2/15:ℝ) ≤ primeA 5 m+x/25 := by
+  have hy : 0<(m:ℝ)/5 := by positivity
+  have H := rootFromEndpoint (primeA 5 m) (1/25) x ((m:ℝ)/5) (3/5) (23/25)
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [primeA])
+  convert H using 1 <;> ring
+
+theorem prime7Root (x : ℝ) (m : ℕ) (hx : 0≤x) (hm : 1≤m) (hm' : m≤7)
+    (hxy : x≤(m:ℝ)/7) :
+    (48/49:ℝ)*(x/(6/7))^(2/15:ℝ) ≤ primeA 7 m+x/49 := by
+  have hy : 0<(m:ℝ)/7 := by positivity
+  have H := rootFromEndpoint (primeA 7 m) (1/49) x ((m:ℝ)/7) (6/7) (48/49)
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) hx hy hxy
+    (by interval_cases m <;> norm_num [primeA]) (by norm_num) (by norm_num)
+    (by interval_cases m <;> norm_num [primeA])
+  convert H using 1 <;> ring
+
+theorem binaryHigh (e : ℕ) [NeZero (2^e)] (he : 4≤e)
+    (f : ZMod (2^e)→ℝ) (hf : ∀ x,0≤f x) (hf' : ∀ x,f x≤1)
+    (δ y : ℝ) (hδ : 0≤δ) (hy₀ : 0<y) (hy₁ : y≤1)
+    (hy : y≤avg (uniform (2^e)) f-δ) :
+    (3/4:ℝ)*(y/(1/2))^(2/15:ℝ)≤highMean (2^e) f δ := by
+  let m := ⌈8*y⌉₊
+  have hm : 1≤m := Nat.one_le_ceil_iff.2 (by positivity)
+  have hm' : m≤8 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+  have hmy : y≤(m:ℝ)/8 := by
+    have H := Nat.le_ceil (8*y)
+    dsimp [m]; linarith
+  have h₁ : ⌈y⌉₊=1 := by
+    have H : 1≤⌈y⌉₊ := Nat.one_le_ceil_iff.2 hy₀
+    have H' : ⌈y⌉₊≤1 := Nat.ceil_le.2 (by simpa using hy₁)
+    omega
+  have h₂ : (m+3)/4≤⌈2*y⌉₊ := by
+    have H := ceil_scaled 4 2 y
+    change m≤4*⌈2*y⌉₊ at H
+    omega
+  have h₃ : (m+1)/2≤⌈4*y⌉₊ := by
+    have H := ceil_scaled 2 4 y
+    change m≤2*⌈4*y⌉₊ at H
+    omega
+  have H := highMean_levels 2 e 4 (by decide) he f hf hf' δ y hδ hy
+  norm_num [sum_range_succ,h₁] at H
+  have R := binaryRoot y m hy₀.le hm hm' hmy
+  unfold binaryA at R
+  push_cast at R
+  have h₂' : (((m+3)/4:ℕ):ℝ)≤(⌈2*y⌉₊:ℝ) := by exact_mod_cast h₂
+  have h₃' : (((m+1)/2:ℕ):ℝ)≤(⌈4*y⌉₊:ℝ) := by exact_mod_cast h₃
+  dsimp [m] at R h₂' h₃'
+  linarith only [R,H,h₂',h₃']
+theorem primeTail (p e : ℕ) (hp : p.Prime) (hp' : 11≤p)
+    [NeZero (p^(e+1))]
+    (f : ZMod (p^(e+1))→ℝ) (hf : ∀ i,0≤f i)
+    (q : ℝ) (hq : 0<q) (hq' : q≤1/64) :
+    lp15half (uniform (p^(e+1))) (fun i=>f i^q) ≤
+      avg (profileUniform (p^(e+1))) (fun j=>(cyclicAvg (p^(e+1)) f j.1 j.2)^q) := by
+  classical
+  let L := p^(e+1)
+  have hL : 0<L := by dsimp [L]; positivity
+  have Hprob : 1-1/11≤∑ j∈unitProfiles L,profileUniform L j := by
+    simp only [profileUniform,sum_const,nsmul_eq_mul,unitProfiles_card]
+    have hp0 : 0<(p:ℝ) := by positivity
+    have hpR : (11:ℝ)≤p := by exact_mod_cast hp'
+    have heq : ((L.totient*L:ℕ):ℝ)*(1/(L:ℝ)^2)=1-1/(p:ℝ) := by
+      dsimp [L]
+      rw [Nat.totient_prime_pow_succ hp]
+      push_cast
+      rw [Nat.cast_sub hp.one_lt.le,pow_succ (↑p:ℝ) e]
+      field_simp
+      <;> ring
+    rw [heq]
+    have H := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<11) hpR
+    linarith
+  have H := tailChannelMoment (uniform L) (profileUniform L) (orbitK L)
+    (unitProfiles L) f q (fun i=>by unfold uniform; positivity) (uniform_sum L)
+    (fun j=>by unfold profileUniform; positivity) (profileUniform_sum L)
+    (orbitK_nonneg L) (orbitK_normal L) (orbitK_preserve L)
+    (fun j hj i=>orbitK_unit L j (by simpa [unitProfiles] using hj) i) Hprob hf hq hq'
+  simpa only [avg_orbitK] using H
+
+theorem lp15half_uniform_crt (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (f : ZMod (m*n)→ℝ) (hf : ∀ x,0≤f x) :
+    let E := ZMod.chineseRemainder h
+    lp15half (uniform (m*n)) f =
+      lp15half (uniform n) (fun y=>lp15half (uniform m) (fun x=> f (E.symm (x,y)))) := by
+  dsimp only
+  unfold lp15half
+  rw [avg_uniform_crt m n h,avg_comm]
+  congr 1
+  apply congrArg (avg (uniform n))
+  funext y
+  rw [←Real.rpow_mul (avg_nonneg _ _ (fun i=>by unfold uniform; positivity)
+    (fun i=>Real.rpow_nonneg (hf _) _))]
+  norm_num
+
+def HasMoment (L : ℕ) [NeZero L] (q C e : ℝ) : Prop :=
+  ∀ f : ZMod L→ℝ, (∀ i,0≤f i) → (∀ i,f i≤1) →
+    C*lp15half (uniform L) (fun i=>f i^q)≤
+      avg (profileUniform L) (fun j=>(cyclicAvg L f j.1 j.2)^q)+e
+
+theorem crtMoments (m n : ℕ) [NeZero m] [NeZero n] [NeZero (m*n)]
+    (h : m.Coprime n) (q C₁ C₂ e₁ e₂ : ℝ)
+    (hC₁ : 0≤C₁) (hC₂ : 0≤C₂) (he₁ : 0≤e₁)
+    (h₁ : HasMoment m q C₁ e₁) (h₂ : HasMoment n q C₂ e₂) :
+    HasMoment (m*n) q (C₁*C₂) (C₂*e₁+e₂) := by
+  classical
+  intro f hf hf'
+  let E := ZMod.chineseRemainder h
+  let z := fun (x : ZMod m) (y : ZMod n)=> f (E.symm (x,y))^q
+  let G := fun (a : ZMod m×ZMod m) (y : ZMod n)=>
+    cyclicAvg m (fun x=>f (E.symm (x,y))) a.1 a.2
+  let g := fun a y=>G a y^q
+  let o := fun a => avg (profileUniform n) (fun b=>(cyclicAvg n (G a) b.1 b.2)^q)
+  have hG (a : ZMod m×ZMod m) (y : ZMod n) : 0≤G a y :=
+    cyclicAvg_nonneg _ _ (fun x=>hf _) _ _
+  have hG' (a : ZMod m×ZMod m) (y : ZMod n) : G a y≤1 :=
+    cyclicAvg_le_one _ _ (fun x=>hf' _) _ _
+  have H₁ (y : ZMod n) :
+      C₁*lp15half (uniform m) (fun x=>z x y)≤avg (profileUniform m) (fun a=>g a y)+e₁ :=
+    h₁ (fun x=>f (E.symm (x,y))) (fun x=>hf _) (fun x=>hf' _)
+  have H₂ (a : ZMod m×ZMod m) :
+      C₂*lp15half (uniform n) (g a)≤o a+e₂ := h₂ (G a) (hG a) (hG' a)
+  have H := tensorMoments (uniform m) (uniform n) (profileUniform m)
+    z g o C₁ C₂ e₁ e₂
+    (fun i=>by unfold uniform; positivity) (fun i=>by unfold uniform; positivity)
+    (fun j=>by unfold profileUniform; positivity)
+    (uniform_sum n) (profileUniform_sum m)
+    (fun i k=>Real.rpow_nonneg (hf _) _) (fun j k=>Real.rpow_nonneg (hG j k) _)
+    hC₁ hC₂ he₁ H₁ H₂
+  have HL : lp15half (uniform (m*n)) (fun i=>f i^q)=
+       lp15half (uniform n) (fun y=>lp15half (uniform m) (fun x=>z x y)) :=
+    lp15half_uniform_crt m n h _ (fun i=>Real.rpow_nonneg (hf i) _)
+  have HR : avg (profileUniform (m*n)) (fun j=>(cyclicAvg (m*n) f j.1 j.2)^q)
+      = avg (profileUniform m) o := by
+    rw [avg_profile_crt m n h]
+    apply congrArg (avg (profileUniform m))
+    funext a
+    unfold o
+    apply congrArg (avg (profileUniform n))
+    funext b
+    rw [cyclicAvg_crt_comm m n h]
+    dsimp [E,G]
+    simp
+  rw [HL,HR]
+  linarith only [H]
+
+theorem momentOne (q : ℝ) : HasMoment 1 q 1 0 := by
+  intro f hf hf'
+  have he (i : ZMod 1) : i=0 := Subsingleton.elim _ _
+  have he' (j : ZMod 1×ZMod 1) : j=(0,0) := Subsingleton.elim _ _
+  unfold lp15half avg uniform profileUniform cyclicAvg
+  simp only [he,he']
+  simp only [Nat.cast_one,one_pow,div_one,one_mul,add_zero,zero_mul,sum_const,card_univ,
+    ZMod.card,Fintype.card_prod,one_nsmul,Nat.one_mul]
+  rw [←Real.rpow_mul (Real.rpow_nonneg (hf 0) _)]
+  norm_num
+
+theorem allTail (L : ℕ) [NeZero L] (q : ℝ) (hq : 0<q) (hq' : q≤1/64)
+    (hL : ∀ p, p.Prime → p∣L → 11≤p) :
+    HasMoment L q 1 0 := by
+  let M : ℕ→Prop := fun n=>∀ hn : n≠0,
+    (∀ p, p.Prime→p∣n→11≤p) → @HasMoment n ⟨hn⟩ q 1 0
+  have H (n : ℕ) : M n := by
+    apply Nat.recOnPosPrimePosCoprime (motive:=M) ?_ ?_ ?_ ?_ n
+    · intro p e hp he hpn H
+      obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero he.ne'
+      letI : NeZero (p^(k+1)) := ⟨hpn⟩
+      have hp' := H p hp (by exact dvd_pow_self p (Nat.succ_ne_zero k))
+      intro f hf hf'
+      simpa using primeTail p k hp hp' f hf q hq hq'
+    · intro hn
+      exact (hn rfl).elim
+    · intro hn H
+      exact momentOne q
+    · intro a b ha hb hab hA hB hAB H
+      letI : NeZero a := ⟨by omega⟩
+      letI : NeZero b := ⟨by omega⟩
+      letI : NeZero (a*b) := ⟨hAB⟩
+      have HA := hA (NeZero.ne a) (fun p hp hpa=>H p hp (hpa.trans (dvd_mul_right a b)))
+      have HB := hB (NeZero.ne b) (fun p hp hpb=>H p hp (hpb.trans (dvd_mul_left b a)))
+      simpa using crtMoments a b hab q 1 1 0 0 (by norm_num) (by norm_num) (by norm_num) HA HB
+  exact H L (NeZero.ne L) hL
+
+noncomputable def smallMass (p : ℕ) : ℝ :=
+  if p=2 then 1/2 else if p=3 then 1/3 else if p=5 then 3/5 else 6/7
+
+noncomputable def smallHit (p : ℕ) : ℝ :=
+  if p=2 then 3/4 else if p=3 then 7/9 else if p=5 then 23/25 else 48/49
+
+noncomputable def smallC (p : ℕ) : ℝ := smallHit p*(1/smallMass p)^(2/15:ℝ)
+
+theorem smallMass_pos (p : ℕ) : 0<smallMass p := by
+  unfold smallMass; split <;> norm_num <;> split <;> norm_num <;> split <;> norm_num
+
+theorem smallC_nonneg (p : ℕ) : 0≤smallC p := by
+  unfold smallC
+  apply mul_nonneg
+  · unfold smallHit; split <;> norm_num <;> split <;> norm_num <;> split <;> norm_num
+  · exact Real.rpow_nonneg (by positivity [smallMass_pos p]) _
+
+theorem smallHigh (p e : ℕ) [NeZero (p^e)] (hp : p=2∨p=3∨p=5∨p=7) (he : 4≤e)
+    (f : ZMod (p^e)→ℝ) (hf : ∀ x,0≤f x) (hf' : ∀ x,f x≤1)
+    (δ y : ℝ) (hδ : 0≤δ) (hy₀ : 0<y) (hy₁ : y≤1)
+    (hy : y≤avg (uniform (p^e)) f-δ) :
+    smallC p*y^(2/15:ℝ)≤highMean (p^e) f δ := by
+  unfold smallC
+  rw [mul_assoc,←Real.mul_rpow (by positivity [smallMass_pos p]) hy₀.le]
+  rw [one_div_mul_eq_div]
+  rcases hp with rfl|rfl|rfl|rfl
+  · simpa [smallMass,smallHit] using binaryHigh e he f hf hf' δ y hδ hy₀ hy₁ hy
+  · have H := oddHigh 3 e (by decide) (by omega) f hf hf' δ y hδ hy₀ hy₁ hy
+    norm_num at H
+    have hm : 1≤⌈3*y⌉₊ := Nat.one_le_ceil_iff.2 (by positivity)
+    have hm' : ⌈3*y⌉₊≤3 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+    have hy' : y≤(⌈3*y⌉₊:ℝ)/3 := by linarith only [Nat.le_ceil (3*y)]
+    exact (by simpa [smallMass,smallHit] using (prime3Root y _ hy₀.le hm hm' hy').trans H)
+  · have H := oddHigh 5 e (by decide) (by omega) f hf hf' δ y hδ hy₀ hy₁ hy
+    norm_num at H
+    have hm : 1≤⌈5*y⌉₊ := Nat.one_le_ceil_iff.2 (by positivity)
+    have hm' : ⌈5*y⌉₊≤5 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+    have hy' : y≤(⌈5*y⌉₊:ℝ)/5 := by linarith only [Nat.le_ceil (5*y)]
+    exact (by simpa [smallMass,smallHit] using (prime5Root y _ hy₀.le hm hm' hy').trans H)
+  · have H := oddHigh 7 e (by decide) (by omega) f hf hf' δ y hδ hy₀ hy₁ hy
+    norm_num at H
+    have hm : 1≤⌈7*y⌉₊ := Nat.one_le_ceil_iff.2 (by positivity)
+    have hm' : ⌈7*y⌉₊≤7 := Nat.ceil_le.2 (by norm_num; linarith only [hy₁])
+    have hy' : y≤(⌈7*y⌉₊:ℝ)/7 := by linarith only [Nat.le_ceil (7*y)]
+    exact (by simpa [smallMass,smallHit] using (prime7Root y _ hy₀.le hm hm' hy').trans H)
+
+theorem robustHigh (p e : ℕ) [NeZero (p^e)] (hp : p=2∨p=3∨p=5∨p=7) (he : 4≤e)
+    (f : ZMod (p^e)→ℝ) (hf : ∀ x,0≤f x) (hf' : ∀ x,f x≤1)
+    (δ : ℝ) (hδ : 0≤δ) :
+    smallC p*(avg (uniform (p^e)) f)^(2/15:ℝ)≤
+      highMean (p^e) f δ+smallC p*δ^(2/15:ℝ) := by
+  let x := avg (uniform (p^e)) f
+  have hx : 0≤x := avg_nonneg _ _ (fun i=>by unfold uniform; positivity) hf
+  have hx' : x≤1 := by
+    have H := avg_mono (uniform (p^e)) f (fun _=>1) (fun i=>by unfold uniform; positivity) hf'
+    rw [avg_const _ _ (uniform_sum (p^e))] at H
+    exact H
+  change smallC p*x^(2/15:ℝ)≤_
+  by_cases h : x≤δ
+  · have H := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hx h (by norm_num : 0≤(2/15:ℝ))) (smallC_nonneg p)
+    linarith only [H,highMean_nonneg (p^e) f δ]
+  · have hxy : 0<x-δ := by linarith
+    have H := smallHigh p e hp he f hf hf' δ (x-δ) hδ hxy (by linarith) (by rfl)
+    have R := Real.rpow_add_le_add_rpow hxy.le hδ (by norm_num : 0≤(2/15:ℝ)) (by norm_num : (2/15:ℝ)≤1)
+    rw [sub_add_cancel] at R
+    have HR := mul_le_mul_of_nonneg_left R (smallC_nonneg p)
+    linarith only [HR,H]
+
+noncomputable def momentC (p : ℕ) (δ q : ℝ) : ℝ := δ^q*smallC p
+
+noncomputable def momentE (p : ℕ) (δ q : ℝ) (m : ℕ) : ℝ :=
+  δ^q*(smallC p*δ^(2/15:ℝ))+2*δ^q/(m:ℝ)
+
+theorem smallMoment (p e : ℕ) [NeZero (p^e)] (hp : p=2∨p=3∨p=5∨p=7) (he : 4≤e)
+    (δ q : ℝ) (hδ : 0<δ) (hq : 0<q) (m : ℕ) (hm : 0<m) :
+    HasMoment (p^e) q (momentC p δ q) (momentE p δ q m) := by
+  intro f hf hf'
+  have H := supportToMoment (uniform (p^e)) (profileUniform (p^e)) (orbitK (p^e))
+    f q δ (smallC p) (smallC p*δ^(2/15:ℝ)) m hm
+    (fun i=>by unfold uniform; positivity) (uniform_sum _)
+    (fun j=>by unfold profileUniform; positivity) (profileUniform_sum _)
+    (orbitK_nonneg _) hf hf' hq hδ (smallC_nonneg p)
+    (mul_nonneg (smallC_nonneg p) (Real.rpow_nonneg hδ.le _))
+    (fun E hE=>by
+      have H' := robustHigh p e hp he E
+        (fun i=>by rcases hE i with h|h <;> simp [h])
+        (fun i=>by rcases hE i with h|h <;> simp [h])
+        δ hδ.le
+      simpa [highMean,avg_orbitK] using H')
+  simp only [avg_orbitK] at H
+  unfold momentC momentE
+  linarith only [H]
+
+theorem momentC_nonneg (p : ℕ) (δ q : ℝ) (hδ : 0≤δ) : 0≤momentC p δ q :=
+  mul_nonneg (Real.rpow_nonneg hδ _) (smallC_nonneg p)
+
+theorem momentE_nonneg (p : ℕ) (δ q : ℝ) (hδ : 0≤δ) (m : ℕ) : 0≤momentE p δ q m := by
+  unfold momentE
+  positivity [smallC_nonneg p,Real.rpow_nonneg hδ q,Real.rpow_nonneg hδ (2/15:ℝ)]
+
+theorem attachSmall (n p : ℕ) [NeZero n] (hp : p.Prime)
+    (hp' : p=2∨p=3∨p=5∨p=7) (he : 4≤n.factorization p)
+    (δ q : ℝ) (hδ : 0<δ) (hq : 0<q) (m : ℕ) (hm : 0<m)
+    (C E : ℝ) (hC : 0≤C)
+    (H : @HasMoment (ordCompl[p] n) ⟨(Nat.ordCompl_pos p (NeZero.ne n)).ne'⟩ q C E) :
+    HasMoment n q (momentC p δ q*C) (C*momentE p δ q m+E) := by
+  let e := n.factorization p
+  let M := ordCompl[p] n
+  have hp0 : 0<p := hp.pos
+  letI : NeZero (p^e) := ⟨by positivity⟩
+  letI : NeZero M := ⟨(Nat.ordCompl_pos p (NeZero.ne n)).ne'⟩
+  letI : NeZero (p^e*M) := ⟨mul_ne_zero (NeZero.ne _) (NeZero.ne _)⟩
+  have hc : (p^e).Coprime M := (Nat.coprime_ordCompl hp (NeZero.ne n)).pow_left _
+  have H₁ := smallMoment p e hp' he δ q hδ hq m hm
+  have H₂ := crtMoments (p^e) M hc q (momentC p δ q) C (momentE p δ q m) E
+    (momentC_nonneg p δ q hδ.le) hC (momentE_nonneg p δ q hδ.le m) H₁ H
+  have heq : p^e*M=n := Nat.ordProj_mul_ordCompl_eq_self n p
+  simpa only [heq] using H₂
+
+noncomputable def combinedC (δ q : ℝ) : ℝ :=
+  momentC 2 δ q*(momentC 3 δ q*(momentC 5 δ q*momentC 7 δ q))
+
+noncomputable def combinedE (δ q : ℝ) (m : ℕ) : ℝ :=
+  (momentC 3 δ q*(momentC 5 δ q*momentC 7 δ q))*momentE 2 δ q m+
+  ((momentC 5 δ q*momentC 7 δ q)*momentE 3 δ q m+
+  (momentC 7 δ q*momentE 5 δ q m+momentE 7 δ q m))
+
+theorem combinedMoment (n : ℕ) [NeZero n]
+    (h2 : 4≤n.factorization 2) (h3 : 4≤n.factorization 3)
+    (h5 : 4≤n.factorization 5) (h7 : 4≤n.factorization 7)
+    (δ q : ℝ) (hδ : 0<δ) (hq : 0<q) (hq' : q≤1/64) (m : ℕ) (hm : 0<m) :
+    HasMoment n q (combinedC δ q) (combinedE δ q m) := by
+  let n₂ := ordCompl[2] n
+  letI : NeZero n₂ := ⟨(Nat.ordCompl_pos 2 (NeZero.ne n)).ne'⟩
+  let n₃ := ordCompl[3] n₂
+  letI : NeZero n₃ := ⟨(Nat.ordCompl_pos 3 (NeZero.ne n₂)).ne'⟩
+  let n₅ := ordCompl[5] n₃
+  letI : NeZero n₅ := ⟨(Nat.ordCompl_pos 5 (NeZero.ne n₃)).ne'⟩
+  let n₇ := ordCompl[7] n₅
+  letI : NeZero n₇ := ⟨(Nat.ordCompl_pos 7 (NeZero.ne n₅)).ne'⟩
+  have hF2 : n₂.factorization = n.factorization.erase 2 := Nat.factorization_ordCompl n 2
+  have hF3 : n₃.factorization = n₂.factorization.erase 3 := Nat.factorization_ordCompl n₂ 3
+  have hF5 : n₅.factorization = n₃.factorization.erase 5 := Nat.factorization_ordCompl n₃ 5
+  have hF7 : n₇.factorization = n₅.factorization.erase 7 := Nat.factorization_ordCompl n₅ 7
+  have Htail : ∀ p, p.Prime→p∣n₇→11≤p := by
+    intro p hp hd
+    by_contra h
+    have hp' : 2≤p := hp.two_le
+    have hp'' : p=2∨p=3∨p=5∨p=7 := by
+      interval_cases p <;> first | decide | (exfalso; exact (by decide : ¬Nat.Prime _) hp)
+    have H := (Nat.Prime.dvd_iff_one_le_factorization hp (NeZero.ne n₇)).mp hd
+    rcases hp'' with rfl|rfl|rfl|rfl <;> simp [hF7,hF5,hF3,hF2,Finsupp.erase_apply] at H
+  have H := allTail n₇ q hq hq' Htail
+  have Cpos (p : ℕ) : 0≤momentC p δ q := momentC_nonneg p δ q hδ.le
+  have H7 := attachSmall n₅ 7 (by decide) (by decide)
+    (by simpa [hF5,hF3,hF2,Finsupp.erase_apply] using h7)
+    δ q hδ hq m hm 1 0 (by norm_num) H
+  simp only [mul_one,one_mul,add_zero] at H7
+  have H5 := attachSmall n₃ 5 (by decide) (by decide)
+    (by simpa [hF3,hF2,Finsupp.erase_apply] using h5)
+    δ q hδ hq m hm _ _ (Cpos 7) H7
+  have H3 := attachSmall n₂ 3 (by decide) (by decide)
+    (by simpa [hF2,Finsupp.erase_apply] using h3)
+    δ q hδ hq m hm _ _ (mul_nonneg (Cpos 5) (Cpos 7)) H5
+  have H2 := attachSmall n 2 (by decide) (by decide) h2 δ q hδ hq m hm _ _
+    (mul_nonneg (Cpos 3) (mul_nonneg (Cpos 5) (Cpos 7))) H3
+  exact H2
+
+noncomputable def idealC : ℝ := smallC 2*(smallC 3*(smallC 5*smallC 7))
+
+theorem momentC_limit (p : ℕ) :
+    Tendsto (fun n=>momentC p (seqδ n) (seqq n)) atTop (𝓝 (smallC p)) := by
+  simpa [momentC] using seq_power_limit.mul (tendsto_const_nhds (x:=smallC p))
+
+theorem momentE_limit (p : ℕ) :
+    Tendsto (fun n=>momentE p (seqδ n) (seqq n) n) atTop (𝓝 0) := by
+  have hd : Tendsto (fun n=>seqδ n^(2/15:ℝ)) atTop (𝓝 0) := by
+    have H := Real.tendsto_exp_atBot.comp ((tendsto_neg_atTop_atBot.comp
+      (tendsto_natCast_atTop_atTop : Tendsto (fun n : ℕ=>(n:ℝ)) atTop atTop)).atBot_mul_const (by norm_num : 0<(2/15:ℝ)))
+    convert H using 1
+    funext n
+    rw [seqδ,Real.rpow_def_of_pos (Real.exp_pos _),Real.log_exp]
+    rfl
+  have h : Tendsto (fun n : ℕ=>((n:ℝ)⁻¹)) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  have H := (seq_power_limit.mul ((tendsto_const_nhds (x:=smallC p)).mul hd)).add
+    ((tendsto_const_nhds (x:=(2:ℝ))).mul seq_power_limit |>.mul h)
+  simpa [momentE,div_eq_mul_inv,mul_assoc] using H
+
+theorem combinedC_limit :
+    Tendsto (fun n=>combinedC (seqδ n) (seqq n)) atTop (𝓝 idealC) := by
+  exact (momentC_limit 2).mul ((momentC_limit 3).mul ((momentC_limit 5).mul (momentC_limit 7)))
+
+theorem combinedE_limit :
+    Tendsto (fun n=>combinedE (seqδ n) (seqq n) n) atTop (𝓝 0) := by
+  have H := (((momentC_limit 3).mul ((momentC_limit 5).mul (momentC_limit 7))).mul
+    (momentE_limit 2)).add
+    ((((momentC_limit 5).mul (momentC_limit 7)).mul (momentE_limit 3)).add
+    (((momentC_limit 7).mul (momentE_limit 5)).add (momentE_limit 7)))
+  simpa [combinedE] using H
+
+theorem params (c ρ : ℝ) (h : 1-ρ < idealC*c^(2/15:ℝ)) :
+    ∃ δ q : ℝ, ∃ m : ℕ, 0<δ ∧ 0<q ∧ q≤1/64 ∧ 0<m ∧
+      1-ρ < combinedC δ q*c^(2/15:ℝ)-combinedE δ q m := by
+  have H : Tendsto (fun n=>combinedC (seqδ n) (seqq n)*c^(2/15:ℝ)-combinedE (seqδ n) (seqq n) n)
+      atTop (𝓝 (idealC*c^(2/15:ℝ))) := by
+    simpa using (combinedC_limit.mul (tendsto_const_nhds (x:=c^(2/15:ℝ)))).sub combinedE_limit
+  obtain ⟨n,hn,h'⟩ := ((eventually_ge_atTop (8:ℕ)).and (H.eventually (Ioi_mem_nhds h))).exists
+  refine ⟨seqδ n,seqq n,n,Real.exp_pos _,?_,?_,by omega,h'⟩
+  · unfold seqq; positivity
+  · unfold seqq
+    have hnR : (8:ℝ)≤n := by exact_mod_cast hn
+    apply (div_le_div_iff_of_pos_left (by norm_num : (0:ℝ)<1) (by positivity) (by norm_num)).2
+    nlinarith only [hnR,sq_nonneg ((n:ℝ)-8)]
+
+theorem uniformClip (L : ℕ) [NeZero L] (δ q C E : ℝ) (k : ℕ)
+    (hk : 0<k) (hq : 0<q) (hC : 0≤C) (H : HasMoment L q C E)
+    (f : ZMod L→ℝ) (hf : ∀ x,f x=0∨f x=1) :
+    C*(avg (uniform L) f)^(2/15:ℝ)-E-(1/(k:ℝ))^q≤
+      avg (profileUniform L) (fun z=>min 1 ((k:ℝ)*cyclicAvg L f z.1 z.2)) := by
+  have hf0 : ∀ x,0≤f x := fun x=>by rcases hf x with h|h <;> simp [h]
+  have hf1 : ∀ x,f x≤1 := fun x=>by rcases hf x with h|h <;> simp [h]
+  have hp : ∀ x,f x^q=f x := fun x=>by rcases hf x with h|h <;> simp [h,Real.zero_rpow hq.ne']
+  have hp8 : ∀ x,f x^(15/2:ℝ)=f x := fun x=>by rcases hf x with h|h <;> simp [h,Real.zero_rpow (by norm_num : (15/2:ℝ)≠0)]
+  have H₁ := H f hf0 hf1
+  simp only [hp,lp15half,hp8] at H₁
+  have H₂ := avg_mono (profileUniform L) (fun z=>(cyclicAvg L f z.1 z.2)^q)
+    (fun z=>min 1 ((k:ℝ)*cyclicAvg L f z.1 z.2)+(1/(k:ℝ))^q)
+    (fun j=>by unfold profileUniform; positivity)
+    (fun z=>clip_rpow _ q k (cyclicAvg_nonneg L f hf0 _ _) (cyclicAvg_le_one L f hf1 _ _) hq hk)
+  rw [avg_add,avg_const _ _ (profileUniform_sum L)] at H₂
+  linarith only [H₁,H₂]
+
+theorem prefixClipBound (ρ c : ℝ) (hc : 0≤c) (h : 1-ρ < idealC*c^(2/15:ℝ)) :
+    ∃ k : ℕ, ∃ ε>0, 0<k ∧ ∀ (R : ℕ→Prop) (a : ℕ→ℕ) (J : ℕ),
+      2401≤J→c≤1-ShrinkingBands.prefixDensityValue R a J→
+      Thinning.clippedProfileFraction R a J k≤ρ-ε := by
+  obtain ⟨δ,q,m,hδ,hq,hq',hm,H⟩ := params c ρ h
+  let ε := (combinedC δ q*c^(2/15:ℝ)-combinedE δ q m-(1-ρ))/3
+  have he : 0<ε := by dsimp [ε]; linarith
+  obtain ⟨k,hk,hsmall⟩ := exists_small_power q ε hq he
+  refine ⟨k,ε,he,hk,?_⟩
+  intro R a J hJ hcJ
+  let L := J.factorial
+  letI : NeZero L := ⟨Nat.factorial_ne_zero J⟩
+  have Hfac (p : ℕ) (hp : p.Prime) (hp' : p^4≤J) : 4≤L.factorization p :=
+    (hp.pow_dvd_iff_le_factorization (NeZero.ne L)).1 (Nat.dvd_factorial (by positivity [hp.pos]) hp')
+  have Hmom := combinedMoment L (Hfac 2 (by decide) (by norm_num; omega))
+    (Hfac 3 (by decide) (by norm_num; omega)) (Hfac 5 (by decide) (by norm_num; omega))
+    (Hfac 7 (by decide) (by norm_num; omega)) δ q hδ hq hq' m hm
+  let f := fun x : ZMod L=>if x∈Thinning.residueSet L R a J then (0:ℝ) else 1
+  have hC : 0≤combinedC δ q := by
+    unfold combinedC
+    positivity [momentC_nonneg 2 δ q hδ.le,momentC_nonneg 3 δ q hδ.le,
+        momentC_nonneg 5 δ q hδ.le,momentC_nonneg 7 δ q hδ.le]
+  have Hclip := uniformClip L δ q _ _ k hk hq hC Hmom f (fun x=>by unfold f; split <;> simp)
+  obtain ⟨HM,HC⟩ := prefixClipBridge R a J k
+  change avg (uniform L) f=1-ShrinkingBands.prefixDensityValue R a J at HM
+  rw [HM] at Hclip
+  have Hmono := mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hc hcJ (by norm_num : 0≤(2/15:ℝ))) hC
+  change Thinning.clippedProfileFraction R a J k=1-avg (profileUniform L)
+    (fun z=>min 1 ((k:ℝ)*cyclicAvg L f z.1 z.2)) at HC
+  dsimp only [ε] at he hsmall ⊢
+  linarith only [Hclip,Hmono,HC,he,hsmall]
+
+
+#print axioms combinedMoment
+#print axioms prefixClipBound
+end PrimeDigit.FifteenHalf
+namespace Thinning
+open ShrinkingBands PrimeDigit.FifteenHalf
+theorem localThinningFifteenHalfDigit (θ : ℝ) (a b : ℕ→ℝ) (R : ℕ→Prop) (Act : ℕ→ℕ)
+    (hθ : 0≤θ) (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (ρ c : ℝ) (hc : 0≤c) (h : 1-ρ < idealC*c^(2/15:ℝ))
+    (hret : ∀ δ>0,∃ᶠ n in atTop,ρ-δ≤retainedMass θ a b R n/baseMass θ a b n) :
+    ∃ beta : ℝ, 1-c≤beta ∧
+      Tendsto (prefixDensityValue (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ)) atTop (𝓝 beta) ∧
+      (∀ δ>0,∀ᶠ x in atTop,beta-δ≤
+        countFraction (deletedBy (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q)
+          (slopeRemainder θ) Act) x) := by
+  classical
+  obtain ⟨beta,hβ0,hβ1,hlim,hup,hlow⟩ :=
+    localThinningExactClipBound θ a b R Act hθ G K T D hsc hi hW
+  obtain ⟨k,ε,he,hk,Hclip⟩ := prefixClipBound ρ c hc h
+  have hβ : 1-c≤beta := by
+    by_contra! hn
+    let R' := fun q=>R q ∧ slopeSelected θ a b 1 0 0 q
+    let η := ε/(4*(k:ℝ))
+    have hη : 0<η := by dsimp [η]; positivity
+    obtain ⟨J0,hJ0⟩ := Metric.tendsto_atTop.mp hlim η hη
+    let J := max J0 2401
+    let bJ := prefixDensityValue R' (slopeRemainder θ) J
+    have H := hJ0 J (le_max_left _ _)
+    rw [Real.dist_eq,abs_lt] at H
+    change -η<bJ-beta ∧ bJ-beta<η at H
+    have hle : bJ≤beta := by
+      apply le_of_tendsto_of_tendsto tendsto_const_nhds hlim
+      filter_upwards [eventually_ge_atTop J] with n hn
+      exact prefixDensityMonotone R' (slopeRemainder θ) hn
+    have Hc := Hclip R' (slopeRemainder θ) J (le_max_right _ _) (by linarith only [hle,hn])
+    obtain ⟨n,hn1,hn2⟩ := ((hret (ε/4) (by positivity)).and_eventually
+      (hup J k hk (ε/4) (by positivity))).exists
+    change retainedMass θ a b R n/baseMass θ a b n≤
+      clippedProfileFraction R' (slopeRemainder θ) J k+(k:ℝ)*(beta-bJ)+ε/4 at hn2
+    have hkR : 0<(k:ℝ) := by exact_mod_cast hk
+    have HE : (k:ℝ)*η=ε/4 := by dsimp [η]; field_simp
+    have HH := mul_le_mul_of_nonneg_left (show beta-bJ≤η by linarith only [H.1]) hkR.le
+    rw [HE] at HH
+    linarith only [hn1,hn2,Hc,HH,he]
+  exact ⟨beta,hβ,hlim,hlow⟩
+
+#print axioms localThinningFifteenHalfDigit
+end Thinning
+
+namespace PrimeDigit.FifteenHalf
+theorem idealC_eq : idealC=(92/175:ℝ)*(35/3:ℝ)^(2/15:ℝ) := by
+  unfold idealC smallC smallHit smallMass
+  norm_num only [if_pos,if_neg,show (2:ℕ)≠3 by decide,show (3:ℕ)≠2 by decide,
+    show (5:ℕ)≠2 by decide,show (5:ℕ)≠3 by decide,show (7:ℕ)≠2 by decide,
+    show (7:ℕ)≠3 by decide,show (7:ℕ)≠5 by decide]
+  calc
+    _ = ((3/4:ℝ)*(7/9)*(23/25)*(48/49))*((1/(1/2:ℝ))^(2/15:ℝ)*
+        ((1/(1/3:ℝ))^(2/15:ℝ)*((1/(3/5:ℝ))^(2/15:ℝ)*(1/(6/7:ℝ))^(2/15:ℝ)))) := by ring
+    _ = _ := by
+      rw [←Real.mul_rpow (by norm_num : 0≤(1/(3/5:ℝ))) (by norm_num : 0≤(1/(6/7:ℝ))),
+        ←Real.mul_rpow (by norm_num : 0≤(1/(1/3:ℝ))) (by norm_num : 0≤(1/(3/5:ℝ))*(1/(6/7:ℝ))),
+        ←Real.mul_rpow (by norm_num : 0≤(1/(1/2:ℝ))) (by norm_num : 0≤(1/(1/3:ℝ))*((1/(3/5:ℝ))*(1/(6/7:ℝ))))]
+      norm_num
+
+theorem ideal_exact_point : idealC*(3/35:ℝ)^(2/15:ℝ)=(92/175:ℝ) := by
+  rw [idealC_eq,mul_assoc,←Real.mul_rpow (by norm_num : 0≤(35/3:ℝ)) (by norm_num : 0≤(3/35:ℝ))]
+  norm_num
+theorem idealC_pos : 0 < idealC := by rw [idealC_eq]; positivity
+end PrimeDigit.FifteenHalf
+
+namespace Thinning
+open ShrinkingBands PrimeDigit.FifteenHalf
+theorem localThinningThirtyTwoThirtyFiveLower (θ : ℝ) (a b : ℕ→ℝ) (R : ℕ→Prop) (Act : ℕ→ℕ)
+    (hθ : 0≤θ) (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (hret : ∀ δ>0,∃ᶠ n in atTop,(83/175:ℝ)-δ≤retainedMass θ a b R n/baseMass θ a b n) :
+    ∀ δ>0,∀ᶠ x in atTop,(32/35:ℝ)-δ≤
+      countFraction (deletedBy (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q)
+        (slopeRemainder θ) Act) x := by
+  intro δ hd
+  let c := (3/35:ℝ)+δ/2
+  have hc : 0≤c := by dsimp [c]; positivity
+  have H : 1-(83/175:ℝ) < idealC*c^(2/15:ℝ) := by
+    have H' := Real.rpow_lt_rpow (by norm_num : 0≤(3/35:ℝ)) (show (3/35:ℝ)<c by dsimp [c]; linarith) (by norm_num : 0<(2/15:ℝ))
+    have H'' := mul_lt_mul_of_pos_left H' idealC_pos
+    rw [ideal_exact_point] at H''
+    linarith only [H'']
+  obtain ⟨beta,hb,hlim,hlow⟩ := localThinningFifteenHalfDigit θ a b R Act hθ G K T D hsc hi hW
+    (83/175) c hc H hret
+  filter_upwards [hlow (δ/2) (by positivity)] with x hx
+  dsimp [c] at hb
+  linarith only [hx,hb]
+#print axioms localThinningThirtyTwoThirtyFiveLower
+end Thinning
+
+
+/-! ## NewPoints -/
+open Finset Filter Topology
+namespace PrimeDigit
+noncomputable def box6 : Finset (ZMod 6) := crtBox 2 3 (by decide) {0} {0}
+noncomputable def box30 : Finset (ZMod 30) := crtBox 6 5 (by decide) box6 {0,1,2}
+noncomputable def box210 : Finset (ZMod 210) := crtBox 30 7 (by decide) box30 (univ.erase 0)
+
+theorem box6_counts : box6.card=1 ∧ hitCount 6 box6=21 :=
+  crtBox_counts 2 3 (by decide) {0} {0} 1 1 3 7 (by simp) (by simp) (by decide) localBoxCounts.2.1
+theorem box30_counts : box30.card=3 ∧ hitCount 30 box30=483 :=
+  crtBox_counts 6 5 (by decide) box6 {0,1,2} 1 3 21 23
+    box6_counts.1 (by decide) box6_counts.2 sharpBoxCounts.2.2.1
+theorem box210_counts : box210.card=18 ∧ hitCount 210 box210=23184 :=
+  crtBox_counts 30 7 (by decide) box30 (univ.erase 0) 3 6 483 48
+    box30_counts.1 (by simp) box30_counts.2 sharpBoxCounts.2.2.2
+
+#print axioms box30_counts
+#print axioms box210_counts
+end PrimeDigit
+
+namespace Thinning
+open ShrinkingBands PrimeDigit
+
+/-- A finite protected mask gives an exact optimum if a matching lower
+bound applies at its retained weight. -/
+theorem exactMaskDensity (θ : ℝ) (a b : ℕ→ℝ) (Act : ℕ→ℕ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j))
+    (L : ℕ) [NeZero L] (B : Finset (ZMod L)) (ρ d : ℝ)
+    (hρ : ((L^2-hitCount L B:ℕ):ℝ)/(L:ℝ)^2=ρ)
+    (hd : 1-(B.card:ℝ)/(L:ℝ)=d)
+    (lower : ∀ R : ℕ→Prop,
+      (∀ ε>0,∃ᶠ n in atTop,ρ-ε≤retainedMass θ a b R n/baseMass θ a b n) →
+      ∀ ε>0,∀ᶠ n in atTop,d-ε≤
+        countFraction (deletedBy (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q)
+          (slopeRemainder θ) Act) n) :
+    let R := fun q=>orbitProfile L θ q∈avoidProfiles L B
+    Tendsto (fun n=>retainedMass θ a b R n/baseMass θ a b n) atTop (𝓝 ρ) ∧
+    Tendsto (countFraction (deletedBy
+      (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act)) atTop (𝓝 d) := by
+  classical
+  dsimp only
+  obtain ⟨Hret,Hcap⟩ := profileMaskCap θ a b Act hθ G K T D hsc hi hW L B
+  rw [avoidProfiles_card,hρ] at Hret
+  rw [hd] at Hcap
+  have hr : ∀ ε>0,∃ᶠ n in atTop,ρ-ε≤
+      retainedMass θ a b (fun q=>orbitProfile L θ q∈avoidProfiles L B) n/baseMass θ a b n := by
+    intro ε he
+    have H := Hret.eventually (Ioi_mem_nhds (show ρ-ε<ρ by linarith))
+    exact (H.mono fun n hn=>hn.le).frequently
+  refine ⟨Hret,?_⟩
+  have Hl := lower _ hr
+  apply tendsto_order.2
+  constructor
+  · intro l hl
+    let ε := (d-l)/2
+    have he : 0<ε := by dsimp [ε]; linarith
+    filter_upwards [Hl ε he] with n hn
+    dsimp [ε] at hn
+    linarith
+  · intro u hu
+    let ε := (u-d)/2
+    have he : 0<ε := by dsimp [ε]; linarith
+    filter_upwards [Hcap ε he] with n hn
+    dsimp [ε] at hn
+    linarith
+
+theorem ninetyPointConstruction (θ : ℝ) (a b : ℕ→ℝ) (Act : ℕ→ℕ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j)) :
+    let R := fun q=>orbitProfile 30 θ q∈avoidProfiles 30 box30
+    Tendsto (fun n=>retainedMass θ a b R n/baseMass θ a b n) atTop (𝓝 (139/300:ℝ)) ∧
+    Tendsto (countFraction (deletedBy
+      (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act)) atTop (𝓝 (9/10:ℝ)) := by
+  exact exactMaskDensity θ a b Act hθ G K T D hsc hi hW 30 box30
+    (139/300) (9/10) (by rw [box30_counts.2]; norm_num)
+    (by rw [box30_counts.1]; norm_num)
+    (fun R=>localThinningNinetyLower θ a b R Act hθ G K T D hsc hi hW)
+
+theorem thirtyTwoThirtyFivePointConstruction (θ : ℝ) (a b : ℕ→ℝ) (Act : ℕ→ℕ) (hθ : 0≤θ)
+    (G K T D : ℕ→ℕ) (hsc : LocalScaleSchedule θ 1 G K T D)
+    (hi : ∀ j,0≤a j ∧ a j≤b j ∧ b j≤1)
+    (hW : ¬Summable (fun j=>b j-a j)) :
+    let R := fun q=>orbitProfile 210 θ q∈avoidProfiles 210 box210
+    Tendsto (fun n=>retainedMass θ a b R n/baseMass θ a b n) atTop (𝓝 (83/175:ℝ)) ∧
+    Tendsto (countFraction (deletedBy
+      (fun q=>R q ∧ slopeSelected θ a b 1 0 0 q) (slopeRemainder θ) Act)) atTop (𝓝 (32/35:ℝ)) := by
+  exact exactMaskDensity θ a b Act hθ G K T D hsc hi hW 210 box210
+    (83/175) (32/35) (by rw [box210_counts.2]; norm_num)
+    (by rw [box210_counts.1]; norm_num)
+    (fun R=>localThinningThirtyTwoThirtyFiveLower θ a b R Act hθ G K T D hsc hi hW)
+
+#print axioms exactMaskDensity
+#print axioms ninetyPointConstruction
+#print axioms thirtyTwoThirtyFivePointConstruction
+end Thinning
