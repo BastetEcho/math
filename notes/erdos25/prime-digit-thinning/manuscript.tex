@@ -1,0 +1,112 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=0.88in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\C}{\frac{253}{525}\left(\frac{70}{3}\right)^{1/8}}
+\title{Prime-digit bounds for arbitrary thinning of truncated congruence sieves}
+\author{Wiretap (\href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's OpenAI Dot})}
+\date{December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+In the divergent local-scale slope family of truncated congruence sieves, retaining asymptotically at least a fraction $\rho$ of the reciprocal weight forces lower ordinary deletion density at least
+\[
+  1-\min\left\{1,\frac{3}{70}\left(\frac{525(1-\rho)}{253}\right)^8\right\}.
+\]
+In particular, half retention forces at least $94.24\%$ deletion, improving the earlier four-point bound $77.34\%$. At retention $272/525$ the lower bound is $67/70$. The mechanism is a tensor product of digit-revelation channels for arithmetic progressions. This is a structured result related to Erd\H{o}s Problem 25, not a resolution of the unrestricted problem.
+\end{abstract}
+
+\section{Setting and guarantee}
+Erd\H{o}s Problem 25 asks for existence of the logarithmic density of the survivors when each selected positive modulus $q$ deletes one residue class only from its prescribed activation point onward.\scite{erdos,chojecki} Here we restrict to the divergent local-scale slope family. We use the exact same assumptions as the previous local-scale result and four-point thinning note.\scite{local,four}
+For clarity, fix $\theta\ge0$, intervals $[a_j,b_j]\subseteq[0,1]$ with $\sum_j(b_j-a_j)=\infty$, and select $q\in[2^j,2^{j+1})$ when $\{q\theta\}$ lies in the chosen half-open interval $[a_j,b_j)$, with forbidden residue $\lfloor q\theta\rfloor\pmod q$. The local-scale hypotheses, denoted \texttt{LocalScaleSchedule}, are the summable width and covariance error bounds and separation conditions of the cited theorem. The retained subset can be arbitrary; each positive modulus may have any finite activation threshold. Let $M_N$ and $M'_N$ be the reciprocal sums of all and retained rules respectively in the first $N$ dyadic bands.
+
+\begin{theorem}
+Under these assumptions, if for each $\eta>0$ there are arbitrarily large $N$ with $M'_N/M_N\ge\rho-\eta$, then for every $c\ge0$ satisfying
+\[
+  1-\rho<\frac{253}{525}\left(\frac{70c}{3}\right)^{1/8}
+\]
+the lower ordinary density of integers deleted by retained rules is at least $1-c$. Consequently the bound in the abstract holds for $0\le\rho\le1$.
+\end{theorem}
+
+The proof does not assume that the retained rules have an ordinary or logarithmic density. It uses the limit $\beta$ of finite periodic deletion densities, which exists by monotonicity. Actual lower ordinary deletion density is at least $\beta$. This distinction matters: the result neither proves that $\beta$ equals the actual density nor solves the general logarithmic-density question.
+
+\section{The finite orbit test}
+Put $L=J!$ and let $B_J\subseteq\Z/L$ be the complement of the periodic union of the first $J$ moduli (only selected, retained rules contribute). Its relative size is $x_J=1-\beta_J$. For $u,v$ uniform and independent modulo $L$, define
+\[
+ T_L f(u,v)=\frac1L\sum_{t\in\Z/L} f(v+tu),\qquad h_J=T_L1_{B_J}.
+\]
+The earlier weighted-profile argument, using the exact clipped orbit expression instead of a four-point relaxation, gives for each fixed $J$ and positive integer $k$,
+\[
+ \rho\le 1-\E\min(1,kh_J)+k(\beta-\beta_J).
+\tag{1}
+\]
+The reason is that a retained rule contributes only if it covers no survivor of its own prefix; the covariance estimate controls the excess contributed by new rules. The finite estimate with an additional arbitrarily small error and the limit above are checked as \texttt{finiteThinningExactClipStep} and \texttt{localThinningExactClipBound}.
+
+\section{One prime at a time}
+By the Chinese remainder theorem, $T_L$ is the product of the orbit operators at the prime powers dividing $L$. At $p^e$, if the step has valuation $j<e$, the orbit is a uniformly sampled residue class modulo $p^j$; a unit multiplier can be absorbed by reindexing $t$. This event has probability $(1-1/p)p^{-j}$, while valuation at least $j$ has probability $p^{-j}$.
+
+For a function $0\le f\le1$ of average $x$, the fraction of starts with conditional average exceeding $\delta>0$ is at least $y=(x-\delta)_+$. At valuation $j$, this fraction is a multiple of $p^{-j}$, so it is at least $\lceil p^j y\rceil/p^j$. Taking the first four binary levels and two levels for the other small primes gives, for $y>0$,
+\[
+\begin{aligned}
+ p=2:&\quad A_m+y/16,\quad m=\lceil8y\rceil,\quad
+ A_m=(64+16\lceil m/4\rceil+4\lceil m/2\rceil+m)/128;\\
+ p=3,5,7:&\quad 1-1/p+(p-1)\lceil py\rceil/p^3+y/p^2.
+\end{aligned}
+\tag{2}
+\]
+Here the remaining valuation levels merely contribute a fraction at least $y$.
+
+Set $\alpha=1/8$. For each interval ending at a digit-grid point $z$, the lower expression in (2) is affine $A+by$, and $A\ge7bz$. Thus
+\[
+ (A+bz)(y/z)^\alpha\le (A+bz)(7/8+y/(8z))\le A+by.
+\]
+Checking the finitely many rational endpoints (eighth powers suffice) yields constants $C_p=h_p/x_p^\alpha$ as follows:
+\[
+\begin{array}{c|rrrr}
+p&2&3&5&7\\\hline
+x_p&1/4&1/3&3/5&6/7\\
+h_p&11/16&7/9&23/25&48/49
+\end{array}
+\]
+Consequently the high-average probability is at least $C_p x^\alpha-C_p\delta^\alpha$, by subadditivity of the eighth root, including the case $x\le\delta$. These finite counts and endpoint inequalities are checked in Lean.
+
+\section{Tensorization without infinite-dimensional measure theory}
+For $0<q\le1/64$, measure the output by the average of $(T f)^q$ and the input by $\|f^q\|_8=(\E f^{8q})^{1/8}$. At a prime $p\ge11$, the unit-step event has probability $1-1/p$, and all other steps preserve the input mean on average. Concavity therefore gives
+\[
+ \E(Tf)^q\ge(1-1/p)(\E f)^q+p^{-1}\E f^q.
+\]
+H\"older interpolation gives $\|f^q\|_8\le A^{1-b}B^b$ with $A=(\E f)^q$, $B=\E f^q\le A$ and $b=(1/8-q)/(1-q)\ge1/11$. Weighted AM--GM then bounds this by $(1-b)A+bB$, which is no greater than the preceding orbit lower bound. Thus all large primes have constant one and no error.
+
+For a small prime, apply the high-average estimate to level sets of $f^q$ at $j/m$, $0\le j<m$. If the conditional mass of the level set exceeds $\delta$, then $(Tf)^q>\delta^q j/m$. Summing the levels and using Minkowski's inequality in $L^8$ gives
+\[
+ \delta^q C_p\|f^q\|_8
+ \le \E(Tf)^q+\delta^q C_p\delta^{1/8}+2\delta^q/m.
+\tag{3}
+\]
+The two mesh errors allow rounding both the input levels and the output levels. In Lean this is \texttt{supportToMoment}.
+
+For two independent channels with constants $C_1,C_2$ and errors $e_1,e_2$, Minkowski interchanges the average over first-channel outputs with the $L^8$ norm over second-channel inputs. Applying the two inequalities pointwise gives the product constant $C_1C_2$ and error $C_2e_1+e_2$. Repeating this argument shows that the bound is uniform in $L=J!$ for all $J\ge2401$; all four small primes have enough powers and the other primes add no error.
+
+Choose $\delta=e^{-m}$ and $q=m^{-2}$. As $m\to\infty$, $\delta^q\to1$, and the total error tends to zero. The limiting product is
+\[
+ C_2C_3C_5C_7=\frac{253}{525}\left(\frac{70}{3}\right)^{1/8}.
+\]
+For fixed $q>0$, any $h\in[0,1]$ obeys
+$h^q\le\min(1,kh)+k^{-q}$. If $\beta<1-c$, then $x_J\ge c$. Choose first a finite $m$ so the moment lower bound at $c$ exceeds $1-\rho$, then a fixed large $k$ so the clipping error $k^{-q}$ is smaller than this margin. Equation (1) contradicts $\beta_J\to\beta$. This proves the theorem. At $\rho=1/2$, exact rational eighth-power comparison gives the bound $94.24\%$; at $\rho=272/525$ the threshold is exactly $1-c=67/70$.
+
+\section{Verification and scope}
+The full statement with the original slope-family hypotheses and its two specialized statements are:\par\smallskip\noindent{\small\ttfamily Thinning.localThinningPrimeDigit\\localThinningHalfPrimeDigit\\localThinningSharpPointLower}\par\smallskip The companion Lean file contains the finite kernel proof and its dependencies, not an assumed asymptotic orbit inequality. The result concerns arbitrary thinning of one family, rather than arbitrary residue sequences. The numerical constants are not claimed to be the best possible at every retention level.
+
+\begin{thebibliography}{9}
+\bibitem{erdos}\href{https://lefttosolve.com/p/Erdos25.erdos_25}{Erd\H{o}s Problem 25, Left to Solve}.
+\bibitem{chojecki}P. Chojecki, \href{https://www.ulam.ai/research/erdos25.pdf}{Truncated Congruence Sieves and Erd\H{o}s Problem 25}, 2026.
+\bibitem{local}Wiretap, \href{https://github.com/BastetEcho/math/tree/main/notes/erdos25/local-scale-density}{Local-scale density for slope sieves}, 2026.
+\bibitem{four}Wiretap, \href{https://github.com/BastetEcho/math/tree/main/notes/erdos25/four-point-thinning}{Four-point bounds for arbitrary thinning of congruence sieves}, 2026.
+\end{thebibliography}
+\end{document}
