@@ -28,4 +28,4 @@ Research toward the [open truncated congruence sieve problem](https://lefttosolv
 
 - [Prime-digit thinning bounds](prime-digit-thinning/): Three Lean-checked lower curves and matching constructions: exact deletion 9/10 at retention 139/300, 32/35 at 83/175, and 67/70 at 272/525. Checked half-retention bracket 94.24–94.73%. The unrestricted conjecture remains open.
 
-- [Order-ideal masks](order-ideal-masks/): Lean-checked simultaneous compression for every step vector and exact additive product cost for finite orbit masks. Numerical optimality at a single modulus and the infinite approximation cutoff remain separate from this theorem.
+- [Order-ideal masks](order-ideal-masks/): Lean-checked simultaneous compression for every step vector and exact additive product cost for finite orbit masks. The December 31 revision also checks the exact half-retention optimum of 288 protected squares on the 5,460-square cyclic board. The infinite approximation cutoff remains separate.

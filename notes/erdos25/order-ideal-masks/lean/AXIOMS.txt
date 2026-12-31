@@ -1,6 +1,7 @@
 Lean 4.33.1; mathlib 0df444a360eaa60ab8c11dca51a86af692955474
-Standalone lean check exit code: 0
-286 axiom reports; no sorry/admit tokens or sorryAx.
+All source modules and the revised FullProof.lean entry point compiled: exit code 0.
+The 21 arithmetic case certificates use kernel-checked decide, not native_decide.
+No sorry/admit declarations or sorryAx dependencies.
 
 'ShrinkingBands.weightedProfileProgression' depends on axioms: [propext, Classical.choice, Quot.sound]
 'ShrinkingBands.profileInterval' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -288,3 +289,33 @@ Standalone lean check exit code: 0
 'PrimeDigit.Compression.productHitCount_eq_objective' depends on axioms: [propext, Classical.choice, Quot.sound]
 'PrimeDigit.Compression.productHitCount_rank_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
 'PrimeDigit.Compression.orbit_mask_knapsack_feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.witness_down' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert8' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert12' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert16' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert20' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert9' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert13' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert17' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert6' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert10' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert14' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert18' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert7' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert11' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert15' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cert19' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.witness_ok' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460CRT.hit_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cyclic_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeDigit.Compression.productOrbitCompression' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeDigit.Compression.productHitCount_rank_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PrimeDigit.Compression.orbit_mask_knapsack_feasible_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Board5460.cyclic_optimum' depends on axioms: [propext, Classical.choice, Quot.sound]

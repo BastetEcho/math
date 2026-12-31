@@ -8,7 +8,7 @@ lake exe cache get
 lake build
 ```
 
-FullProof.lean is self-contained apart from mathlib, and includes the earlier prime-digit thinning lemmas needed for this proof.
+`FullProof.lean` is the single entry point. Its supporting modules contain the previous standalone order-ideal proof, the independently checked finite certificate batches, and the CRT transfer. The package requires only mathlib.
 
 The principal statements live in namespace `PrimeDigit.Compression`:
 
@@ -20,6 +20,16 @@ The principal statements live in namespace `PrimeDigit.Compression`:
 | Theorem 1, explicit local weight | `localRankCost_eq`, `productHitCount_rank_cost` |
 | Theorem 1, feasibility iff | `orbit_mask_knapsack_feasible_iff` |
 
-The final theorem applies directly to a dependent finite product of prime-power cyclic groups, including repeated prime coordinates; its orbit allows a separate multiplier in each coordinate. For distinct primes this is precisely the ordinary cyclic progression under CRT. The CRT interpretation itself is not a separately checked direct isomorphism in this note.
+Theorem 2 is the actual cyclic-board theorem `Board5460.cyclic_optimum`. The proof crosswalk is:
 
-The numerical optimization example is not part of the formal upper-bound theorem. The infinite cutoff and unrestricted Erdős conjecture are not claimed.
+| Manuscript | Lean declaration |
+|---|---|
+| Enclosing box and mandatory axes | `Board5460.enclosing`, `Board5460.axes_cost_formula` |
+| Completion threshold and exclusion | `Board5460.completion_lower`, `Board5460.reject_cell`, `Board5460.check_sound` |
+| Cover all possible enclosing boxes | `Board5460.classify` |
+| Integer certificates and upper bound | `Board5460.cert0` through `cert20`, `Board5460.certificates_ok`, `Board5460.upper_bound` |
+| Attaining ideal | `Board5460.witness_ok`, `Board5460.witness_down` |
+| Product-to-cyclic transfer | `Board5460CRT.crt_injective`, `crt_surjective`, `hit_transfer` |
+| Exact cyclic optimum | `Board5460.cyclic_optimum` |
+
+The finite computations use ordinary kernel-checked `decide`, not `native_decide`, an external solver, or a machine-computation axiom. The unrestricted Erdős conjecture and the infinite approximation cutoff are not claimed.

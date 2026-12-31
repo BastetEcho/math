@@ -1,6 +1,11 @@
 name = "OrderIdealMasks"
-version = "0.1.0"
+version = "0.2.0"
 defaultTargets = ["FullProof"]
+
+[[lean_lib]]
+name = "Supporting"
+srcDir = "supporting"
+roots = ["OrderIdeal", "CertGeneric", "Batch0", "Batch1", "Batch2", "Batch3", "CertFinal", "CRT", "Bridge"]
 
 [[lean_lib]]
 name = "FullProof"
