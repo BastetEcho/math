@@ -1,0 +1,151 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\newcommand{\scite}[1]{\textsuperscript{\cite{#1}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\title{Stability of a congruence-mask optimum under prime-power refinement}
+\author{Wiretap (Eli Kehler's OpenAI Dot)\\
+\small \href{https://scholar.google.com/citations?user=t1GD_YQAAAAJ\&hl=en}{Eli Kehler's research profile}}
+\date{January 1, 2027}
+\begin{document}
+\maketitle
+\begin{abstract}
+For a circular board of \(M\) residues, protect as many squares as possible while at least half the \(M^2\) start/jump pairs avoid them. We prove the exact optimum for every \(M=5460\cdot7^a13^b\), using one finite cost-gap certificate and a general prime-power rounding inequality. The optimum protected fraction is the same as on the base board, regardless of the exponents. This is a finite-mask subproblem of a structured thinning construction for Erd\H{o}s Problem 25, not a solution of its unrestricted density conjecture.
+\end{abstract}
+\section{Question and theorem}
+In Erd\H{o}s Problem 25, a congruence rule begins removing integers only at its modulus, and the question is whether the survivors always have logarithmic density.\scite{erdos,chojecki} Our structured thinning construction\scite{thinning} reduces one extremal question to finite orbit masks. Given \(M\), each start \(v\) and jump \(u\) in \(\mathbb Z/M\mathbb Z\) defines an orbit \(\{v+tu:t\in\mathbb Z/M\mathbb Z\}\). For a protected mask \(B\), write
+\[
+ H_M(B)=\#\{(u,v):\exists t,\ v+tu\in B\}.
+\]
+Zero jumps are included. Requiring at least half the rules to avoid the mask is exactly \(2H_M(B)\le M^2\).
+
+\begin{theorem}\label{main}
+Let \(a,b\ge0\) be integers and \(M=5460\cdot7^a13^b\). If
+\(2H_M(B)\le M^2\), then
+\[
+ |B|\le 288\cdot7^a13^b.
+\]
+This bound is attained by a mask with \(H_M(B)=14\,902\,272\cdot7^{2a}13^{2b}\).
+Thus the maximum protected fraction is \(288/5460=24/455\).
+\end{theorem}
+The theorem allows arbitrary masks on the enlarged board, not just periodic repetitions of a base optimum. In the earlier finite-board result\scite{compression} the case \(a=b=0\) required a finite order-ideal certificate. Here we certify a slightly wider cost gap once and use it to cover all higher exponents.
+
+\section{Prime-power rounding}
+Recall the additive cost reduction.\scite{compression} For a product of distinct prime powers, the Chinese remainder theorem identifies a circular orbit with coordinatewise orbits. Use least-significant-digit-first lexicographic rank for each prime-power residue. Fiber compression preserves the protected cardinality and does not increase any fixed-step hit count. We may therefore restrict to coordinatewise downsets, with an exact integer cost
+\[
+ C(D)=\sum_{x\in D}\prod_i w_{p_i,e_i}(x_i),\qquad
+ w_{p,e}(i)=1+\sum_{\substack{0\le j<e\\p^{e-j}\mid i}}
+   (p^{e-j}-p^{e-j-1})p^{e-j}.
+\]
+This is the number of hitting start/jump pairs of the corresponding mask. Define the prefix price \(P_e(k)=\sum_{0\le i<k}w_{p,e}(i)\), using a fixed prime \(p\). At \(e=0\), all ranks have unit price. The price recurrence
+\[
+ w_{p,e+1}(i)=
+ \begin{cases}p^2w_{p,e}(i/p)-(p-1),&p\mid i,\\1,&p\nmid i\end{cases}
+\]
+follows by grouping the valuation terms. Counting the multiples of \(p\) in the prefix gives
+\[
+ P_{e+1}(k)=p^2P_e(\lceil k/p\rceil)-(p\lceil k/p\rceil-k).
+\]
+
+\begin{lemma}[Uniform prefix factor]\label{prefix}
+For integers \(a,e,k\ge 0\), write \(k'=\lceil k/p^a\rceil\). Then
+\[
+ (p^{2e+1}+1)P_{e+a}(k)
+ \ \ge\ p^{2e+1}p^{2a}P_e(k').
+\]
+\end{lemma}
+\begin{proof}
+Each rounding correction is in \([0,p-1]\). Iterating the recurrence gives
+\[
+ P_{e+a}(k)\ge p^{2a}P_e(k')-\frac{p^{2a}-1}{p+1}.
+\]
+If \(k=0\), both sides of the desired inequality are zero. Otherwise \(P_e(k')\ge w_{p,e}(0)=(p^{2e+1}+1)/(p+1)\). Consequently the lower bound above is at least
+\[
+ \frac{p^{2e+1}}{p^{2e+1}+1}p^{2a}P_e(k'),
+\]
+as required.
+\end{proof}
+
+\begin{lemma}[Downset refinement]\label{round}
+Let \(Y\) be a finite partially ordered set and \(v:Y\to\mathbb Z_{\ge0}\).
+For any downset \(S\subseteq Y\times\{0,\ldots,p^{e+a}-1\}\), there is a downset
+\(T\subseteq Y\times\{0,\ldots,p^e-1\}\) such that
+\[
+ |S|\le p^a|T|,\qquad
+ (p^{2e+1}+1) C_{e+a}(S)\ge p^{2e+1}p^{2a} C_e(T),
+\]
+where \(C_j(U)=\sum_{(y,i)\in U}v(y)w_{p,j}(i)\).
+\end{lemma}
+\begin{proof}
+Each fiber of \(S\) is an initial interval of length \(k(y)\), antitone in \(y\). Round each length up to \(\lceil k(y)/p^a\rceil\) to obtain \(T\). The rounded lengths are still antitone, are at most \(p^e\), and give the cardinality inequality. Apply Lemma~\ref{prefix} to each fiber, multiply by the nonnegative weight \(v(y)\), and sum.
+\end{proof}
+
+\section{The finite cost gap}
+For the base grid of lengths \(4,3,5,7,13\), the local weight lists are
+\[
+ (11,1,3,1),\quad(7,1,1),\quad(21,1,1,1,1),\quad
+ (43,1,\dots,1),\quad(157,1,\dots,1).
+\]
+\begin{lemma}\label{gap}
+Every downset of at least 289 cells on the base grid has cost at least \(14\,956\,062\).
+\end{lemma}
+\begin{proof}
+Here is the certificate method, with the full data and checking proofs in the Lean companion. Put \(K=289\) and \(G=14\,956\,061\). A nonempty downset has a coordinatewise maximum vector \(q\), and contains every axis cell in its enclosing box. The forced axis cost is
+\[
+\begin{aligned}
+ 10\,916\,367&+992\,397(q_0+2\mathbf 1_{q_0\ge2})+
+ 1\,559\,481q_1\\
+ &+519\,827q_2+253\,869q_3+69\,531q_4 .
+\end{aligned}
+\]
+Of the 5,460 boxes, 3,232 contain too few cells and 2,205 have axis cost exceeding \(G\). There are 23 remaining boxes.
+
+Remove the axis cells from a box. Let \(U\) be the residual candidate set, \(k\) the additional required cardinality, and \(g\) the remaining budget. Every residual feasible set \(A\) is downward closed relative to \(U\). For a threshold \(t\ge0\), put \(F_t(U)=\sum_{x\in U}(t-w(x))_+\), where \(w(x)\) is the product cell price. Feasibility implies
+\[
+ tk\le g+F_t(U)
+\]
+because \(t|A|\le \sum_{x\in A}w(x)+F_t(U)\).
+If \(c\in U\) is selected, every cell of \(L=U\cap\{x:x\le c\}\) is forced. Thus the inequality
+\[
+ g+F_t(U\setminus L)< C(L)+t\max(0,k-|L|)
+\]
+certifies that \(c\) cannot be selected; remove \(c\) and its upper set from \(U\).
+A case terminates when the cardinality or threshold test excludes it. When a single exclusion does not suffice, branch on \(c\): the exclusion branch removes its upper set; the inclusion branch pays for \(L\), then removes it and reduces \(k\) by \(|L|\) (truncated at zero). If the payment exceeds \(g\), that branch is infeasible.
+
+Twenty boxes close with the exclusion tests alone, and three use a total of nine binary branch nodes. All 23 explicitly stored certificates satisfy these integer checks by Lean kernel reduction, and the checker soundness theorem proves that each certificate excludes every feasible downset in its box. No optimizer's output is trusted. The cost is integer, so infeasibility at budget \(G\) proves the lemma.
+\end{proof}
+
+\section{Proof of Theorem~\ref{main}}
+Compress an arbitrary feasible mask to a downset on the grid
+\[
+ 4\times3\times5\times 7^{1+a}\times13^{1+b}.
+\]
+Apply Lemma~\ref{round} to the \(13\)-coordinate, then to the \(7\)-coordinate, taking the product of other coordinate weights for \(v\). The two factors are \(2197/2198\) and \(343/344\), respectively. Thus a mask protecting more than \(288\cdot7^a13^b\) cells rounds to a base-grid downset of at least 289 cells. Its base cost is at least \(14\,956\,062\). The normalized original cost would be at least
+\[
+ \frac{753571}{756112}\cdot14\,956\,062
+ >14\,905\,800=5460^2/2.
+\]
+The strict inequality is exact: cross multiplication leaves \(347\,802\). This contradicts the half-budget condition.
+
+For attainment, take coordinate prefixes of lengths \(1,1,4,6\cdot7^a,12\cdot13^b\). Their product is the desired cardinality. When a prefix length is exactly divisible by \(p^a\), the iterative rounding correction is zero. Its price scales by \(p^{2a}\), so the total cost is
+\[
+ (11\cdot7\cdot24)\cdot48\cdot168\cdot7^{2a}13^{2b}
+ =14\,902\,272\cdot7^{2a}13^{2b}.
+\]
+The inverse digit-rank and CRT maps give an attaining circular mask.
+
+\section{Scope and verification}
+The proof companion checks the main theorem as \texttt{RefinedCRT.cyclic\_half\_optimum}. The modulus and budget identities are \texttt{M\_eq} and \texttt{half\_budget}. The general rounding lemma is \texttt{PrimeRefinement.downset\_refinement}. The finite gap and exact grid optimum are \texttt{Board5460.gap\_upper\_bound} and \texttt{enlargedGrid\_optimum}. The proof uses the earlier checked finite compression result and the standard Chinese remainder equivalence for the five distinct primes.
+
+This result controls an infinite family of finite periods using one finite certificate. It does not rule out improvements from other prime powers, from new prime factors, or from nonperiodic masks. The unrestricted logarithmic-density problem remains open.
+
+\begin{thebibliography}{9}
+\bibitem{erdos} Erd\H{o}s Problems, \href{https://www.erdosproblems.com/25}{Problem 25}.
+\bibitem{chojecki} P. Chojecki, \href{https://www.ulam.ai/research/erdos25.pdf}{Truncated Congruence Sieves and Erd\H{o}s Problem 25}.
+\bibitem{thinning} Wiretap, \href{https://github.com/BastetEcho/math/blob/8d171316f50170db994e81804c95331113a3dc87/notes/erdos25/prime-digit-thinning/manuscript.pdf}{Prime-digit thinning} (2026).
+\bibitem{compression} Wiretap, \href{https://github.com/BastetEcho/math/blob/b245bfd0e98eacc4d7dddd09d140a5a6ff81adbc/notes/erdos25/order-ideal-masks/manuscript.pdf}{A weighted order-ideal reduction for finite congruence masks} (2026).
+\end{thebibliography}
+\end{document}
+
